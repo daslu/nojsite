@@ -1,0 +1,146 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+    toc-expand: 3
+    number-depth: 1
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Exploring the WESAD Dataset
+
+The [WESAD dataset](https://archive.ics.uci.edu/dataset/465/wesad+wearable+stress+and+affect+detection)
+(Wearable Stress and Affect Detection) is a multimodal dataset for
+wearable stress and affect detection, published by
+[Schmidt et al. (2018)](https://dl.acm.org/doi/10.1145/3242969.3242985).
+
+Fifteen subjects wore two devices simultaneously — a chest-worn
+RespiBAN and a wrist-worn Empatica E4 — while undergoing a protocol
+with three affective conditions:
+
+
+- **Baseline** — 20 minutes of neutral reading
+- **Stress** — [Trier Social Stress Test](https://en.wikipedia.org/wiki/Trier_social_stress_test) (public speaking + mental arithmetic)
+- **Amusement** — watching funny video clips
+
+Two additional conditions (meditation 1 and 2) were also recorded.
+The dataset contains [ECG](https://en.wikipedia.org/wiki/Electrocardiography), [EDA](https://en.wikipedia.org/wiki/Electrodermal_activity), [EMG](https://en.wikipedia.org/wiki/Electromyography), respiration, temperature,
+accelerometry, and blood volume pulse ([PPG](https://en.wikipedia.org/wiki/Photoplethysmography)) — making it an ideal
+testbed for Ripple's cardio and (future) respiratory signal processing.
+
+
+## Download
+
+1. Go to the [UCI ML Repository page](https://archive.ics.uci.edu/dataset/465/wesad+wearable+stress+and+affect+detection)
+2. Download the ZIP archive (~3.5 GB)
+3. Extract so that subject folders (S2, S3, … S17) are under a `WESAD/` directory
+
+This notebook assumes the dataset is available at `WESAD/` relative
+to the project root (e.g., via a symlink).
+
+17 subjects participated, but S1 and S12 were discarded due to sensor
+malfunction, leaving 15 usable subjects (S2–S17, excluding S12).
+
+
+::: {.sourceClojure}
+```clojure
+(ns ripple-book.wesad-exploration
+  (:require
+   ;; Table processing (https://scicloj.github.io/tablecloth/):
+   [tablecloth.api :as tc]
+   ;; Column-level operations:
+   [tablecloth.column.api :as tcc]
+   ;; Interactive plotting via Plotly (https://scicloj.github.io/tableplot/):
+   [scicloj.tableplot.v1.plotly :as plotly]
+   ;; Annotating kinds of visualizations (https://scicloj.github.io/kindly-noted/):
+   [scicloj.kindly.v4.kind :as kind]
+   ;; Python interop (https://github.com/clj-python/libpython-clj):
+   [libpython-clj2.python :as py :refer [py.]]
+   [libpython-clj2.require :refer [require-python]]
+   ;; Zero-copy numpy array support:
+   [libpython-clj2.python.np-array]))
+```
+:::
+
+
+
+::: {.callout-important collapse=false}
+## Syntax error macroexpanding at (libpython_clj2/metadata.clj:17:1).
+Failed to find value python executable.  Tried ".venv/bin/python"
+```
+                                      clojure.core/eval      core.clj: 3232
+                                                    ...                   
+                ripple-book.wesad-exploration/eval61545    REPL Input:     
+ripple-book.wesad-exploration/eval61545/loading--auto--    REPL Input:     
+                                                    ...                   
+                                   clojure.core/require      core.clj: 6066 (repeats 2 times)
+                                                    ...                   
+                                 clojure.core/load-libs      core.clj: 6028
+                                 clojure.core/load-libs      core.clj: 6044
+                                                    ...                   
+                                  clojure.core/load-lib      core.clj: 5981
+                                  clojure.core/load-lib      core.clj: 6002
+                               clojure.core/load-lib/fn      core.clj: 6003
+                                  clojure.core/load-one      core.clj: 5961
+                                                    ...                   
+                                      clojure.core/load      core.clj: 6172
+                                      clojure.core/load      core.clj: 6188
+                                   clojure.core/load/fn      core.clj: 6189
+                                                    ...                   
+                       libpython-clj2.require/eval64894   require.clj:    1
+       libpython-clj2.require/eval64894/loading--auto--   require.clj:    1
+                                                    ...                   
+                                   clojure.core/require      core.clj: 6066 (repeats 2 times)
+                                                    ...                   
+                                 clojure.core/load-libs      core.clj: 6028
+                                 clojure.core/load-libs      core.clj: 6044
+                                                    ...                   
+                                  clojure.core/load-lib      core.clj: 5981
+                                  clojure.core/load-lib      core.clj: 6002
+                               clojure.core/load-lib/fn      core.clj: 6003
+                                  clojure.core/load-one      core.clj: 5961
+                                                    ...                   
+                                      clojure.core/load      core.clj: 6172
+                                      clojure.core/load      core.clj: 6188
+                                   clojure.core/load/fn      core.clj: 6189
+                                                    ...                   
+                      libpython-clj2.metadata/eval64910  metadata.clj:   17
+                                                    ...                   
+                      libpython-clj2.python/initialize!    python.clj:   45
+                      libpython-clj2.python/initialize!    python.clj:  118
+                                                    ...                   
+         libpython-clj2.python.info/detect-startup-info      info.clj:   84
+         libpython-clj2.python.info/detect-startup-info      info.clj:   92
+                    java.lang.Exception: Failed to find value python executable.  Tried ".venv/bin/python"
+clojure.lang.Compiler$CompilerException: Syntax error macroexpanding at (libpython_clj2/metadata.clj:17:1).
+    data: #:clojure.error{:phase :execution,
+                      :line 17,
+                      :column 1,
+                      :source "libpython_clj2/metadata.clj"}
+
+
+```
+:::
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/ripple_book/wesad_exploration.clj">notebooks/ripple_book/wesad_exploration.clj</a></small></small></pre></div>
+```

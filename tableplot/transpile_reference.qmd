@@ -1,0 +1,859 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+fontsize: 0.9em
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.20.0/plotly.min.js" type="text/javascript"></script><script src="https://cdn.jsdelivr.net/npm/echarts@5.4.1/dist/echarts.min.js" type="text/javascript"></script><script src="https://cdn.jsdelivr.net/npm/vega@5.25.0" type="text/javascript"></script><script src="https://cdn.jsdelivr.net/npm/vega-lite@5.16.3" type="text/javascript"></script><script src="https://cdn.jsdelivr.net/npm/vega-embed@6.22.2" type="text/javascript"></script><script src="https://code.highcharts.com/highcharts.js" type="text/javascript"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" type="text/javascript"></script><script src="https://cdn.jsdelivr.net/npm/leaflet-providers@2.0.0/leaflet-providers.min.js" type="text/javascript"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" rel="stylesheet" type="text/css" />
+
+# Transpile API reference 📖 - experimental 🧪
+
+Sometimes, data visualization in the browser requires not only
+plain JSON structures but also some Javascript code.
+
+One way to generate such code from Clojure is through
+[std.lang](https://clojureverse.org/t/std-lang-a-universal-template-transpiler/),
+a universal transpiler from Clojure to many languages.
+
+The `transpile` API of Tableplot provides functions
+for using this practice in combination with various JS libraries.
+*It is considered experimental at this stage.*
+
+
+## Setup 🔨
+
+In this tutorial, we use:
+
+
+* The Tableplot `transpile` API namepace
+* [Tablecloth](https://scicloj.github.io/tablecloth/) for dataset processing and column processing
+* the datasets defined in the [Datasets chapter](./tableplot_book.datasets.html)
+* [Kindly](https://scicloj.github.io/kindly-noted/kindly) to annotate the kind of way certain values should be displayed
+
+
+::: {.sourceClojure}
+```clojure
+(ns tableplot-book.transpile-reference
+  (:require [scicloj.tableplot.v1.transpile :as transpile]
+            [tablecloth.api :as tc]
+            [scicloj.metamorph.ml.rdatasets :as rdatasets]
+            [clojure.string :as str]
+            [scicloj.kindly.v4.kind :as kind]))
+```
+:::
+
+
+
+## Functions ⚙
+
+### `js`
+`[& forms]`
+
+Transpile the given Clojure [`forms`](#forms) to Javascript code using [Std.lang](https://clojureverse.org/t/std-lang-a-universal-template-transpiler/).
+
+
+#### Examples
+
+
+::: {.sourceClojure}
+```clojure
+(kind/code
+ (transpile/js '(var x 9)
+               '(return (+ x 11))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+let x = 9;
+return x + 11;
+```
+:::
+
+
+An adaptation of a Plotly.js example - 
+[Animations in Javascript](https://plotly.com/javascript/animations/):
+
+
+::: {.sourceClojure}
+```clojure
+(kind/hiccup
+ [:div
+  [:button {:onclick (transpile/js '(randomize))}
+   "Randomize!"]
+  [:div {:style {:height "auto"}}
+   [:script
+    (transpile/js
+     '(var plotly-animaton-element document.currentScript.parentElement)
+     '(Plotly.newPlot plotly-animaton-element
+                      [{:x [1 2 3]
+                        :y [0 0.5 1]
+                        :line {:simplify false}}])
+     '(defn randomize []
+        (Plotly.animate plotly-animaton-element
+                        {:data [{:y [(Math.random)
+                                     (Math.random)
+                                     (Math.random)]}]
+                         :traces [0]
+                         :layout {}}
+                        {:transition {:duration 500
+                                      :easing "cut-in-out"}
+                         :frame {:duration 500}})))]]]
+ {:html/deps [:plotly]})
+```
+:::
+
+
+
+```{=html}
+<div><button onclick="randomize();">Randomize!</button><div style="height:auto;"><script>let plotly_animaton_element = document.currentScript.parentElement;
+Plotly.newPlot(
+  plotly_animaton_element,
+  [{"x":[1,2,3],"y":[0,0.5,1],"line":{"simplify":false}}]
+);
+function randomize(){
+  Plotly.animate(plotly_animaton_element,{
+    "data":[{"y":[Math.random(),Math.random(),Math.random()]}],
+    "traces":[0],
+    "layout":{}
+  },{
+    "transition":{"duration":500,"easing":"cut-in-out"},
+    "frame":{"duration":500}
+  });
+}</script></div></div>
+```
+
+
+### `div-with-script`
+`[data script kindly-options]`
+
+Create a general transpiled data visualization.
+
+  Given a data structure [`data`](#data), a form [`script`](#script), and a map [`kindly-options`](#kindly-options)
+  create a corresponding [Hiccup](https://github.com/weavejester/hiccup)
+  structure.
+
+  The structure will be a [`:div`](#:div) with a [`:script`](#:script) element
+  that has some Javascript code.
+
+  The code is transpiled from [`script`](#script) with some variable bindings
+  preceeding it:
+
+
+  - A Javscript variable called [`data`](#data) is bound to the [`data`](#data) value
+  converted to JSON.
+
+  - If [`data`](#data) is a map that has some keys of symbol type, then
+  corresponding Javascript variables named by these symbols
+  are bound to the corresponding values converted to JSON.
+
+  The resulting structure is marked by the [Kindly](https://scicloj.github.io/kindly-noted/kindly)
+  standard as `kind/hiccup` with [Kindly options](https://scicloj.github.io/kindly-noted/kindly.html#passing-options)
+  defined by deep-merging [`kindly-options`](#kindly-options) into [`*base-kindly-options*`](#*base-kindly-options*).
+
+
+#### Examples
+
+Let us create an Apache Echarts plot.
+
+
+::: {.sourceClojure}
+```clojure
+(transpile/div-with-script
+ ;; data
+ [[1 2]
+  [2 4]
+  [3 9]
+  [4 16]]
+ ;; script
+ ['(var myChart
+        (echarts.init
+         document.currentScript.parentElement))
+  (list 'myChart.setOption
+        {:xAxis {}
+         :yAxis {}
+         :series [{:type "scatter"
+                   :data 'data}]})]
+ ;; Kindly options (merged with default)
+ {:html/deps [:echarts]
+  :style {:height "300px"
+          :background "floralwhite"}})
+```
+:::
+
+
+
+```{=html}
+<div style="background:floralwhite;height:300px;"><script>(function () {
+let data = [[1,2],[2,4],[3,9],[4,16]];
+let myChart = echarts.init(document.currentScript.parentElement);
+myChart.setOption({
+  "xAxis":{},
+  "yAxis":{},
+  "series":[{"type":"scatter","data":data}]
+});
+})();</script></div>
+```
+
+
+
+#### A closer look
+
+Let us create a Plotly.js plot with some custom event handling.
+We will explore the resulting structure a little bit.
+
+
+::: {.sourceClojure}
+```clojure
+(def clickable-example
+  (transpile/div-with-script
+   ;; data (with symbol bindings)
+   {'x [1 2 3 4]
+    'y [3 4 9 16]}
+   ;; script
+   ['(var plotly-animaton-element document.currentScript.parentElement)
+    '(Plotly.newPlot plotly-animaton-element
+                     {:data
+                      [{:x x
+                        :y y
+                        :mode "markers"
+                        :type "scatter"
+                        :marker {:size 20}}]
+                      :layout {:title
+                               "Would you please click the points?"}})
+    '(. plotly-animaton-element
+        (on "plotly_click"
+            (fn []
+              (alert "Thanks for clicking."))))]
+   ;; Kindly options
+   {:html/deps [:plotly]}))
+```
+:::
+
+
+First, let us see it visualized:
+
+
+::: {.sourceClojure}
+```clojure
+clickable-example
+```
+:::
+
+
+
+```{=html}
+<div style="height:auto;"><script>(function () {
+let data = {"x":[1,2,3,4],"y":[3,4,9,16]};
+let x = data['x'];
+let y = data['y'];
+let plotly_animaton_element = document.currentScript.parentElement;
+Plotly.newPlot(plotly_animaton_element,{
+  "data":[
+    {
+    "x":x,
+    "y":y,
+    "mode":"markers",
+    "type":"scatter",
+    "marker":{"size":20}
+  }
+  ],
+  "layout":{"title":"Would you please click the points?"}
+});
+plotly_animaton_element.on{
+  "source":"on",
+  "line":120,
+  "column":10,
+  "end_line":120,
+  "end_column":12
+}("plotly_click",function (){
+  alert("Thanks for clicking.");
+});
+})();</script></div>
+```
+
+
+Now, let us check the metadata:
+
+
+::: {.sourceClojure}
+```clojure
+(meta clickable-example)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#:kindly{:kind :kind/hiccup,
+         :options {:style {:height :auto}, :html/deps [:plotly]}}
+
+```
+:::
+
+
+Now, let us pretty-print it to see the Hiccup structure.
+
+
+::: {.sourceClojure}
+```clojure
+(kind/pprint
+ clickable-example)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[:div
+ [:script
+  "(function () {\nlet data = {\"x\":[1,2,3,4],\"y\":[3,4,9,16]};\nlet x = data['x'];\nlet y = data['y'];\nlet plotly_animaton_element = document.currentScript.parentElement;\nPlotly.newPlot(plotly_animaton_element,{\n  \"data\":[\n    {\n    \"x\":x,\n    \"y\":y,\n    \"mode\":\"markers\",\n    \"type\":\"scatter\",\n    \"marker\":{\"size\":20}\n  }\n  ],\n  \"layout\":{\"title\":\"Would you please click the points?\"}\n});\nplotly_animaton_element.on{\n  \"source\":\"on\",\n  \"line\":120,\n  \"column\":10,\n  \"end_line\":120,\n  \"end_column\":12\n}(\"plotly_click\",function (){\n  alert(\"Thanks for clicking.\");\n});\n})();"]]
+
+```
+:::
+
+
+Let us focus on the code of the script:
+
+
+::: {.sourceClojure}
+```clojure
+(-> clickable-example
+    second
+    second
+    kind/code)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(function () {
+let data = {"x":[1,2,3,4],"y":[3,4,9,16]};
+let x = data['x'];
+let y = data['y'];
+let plotly_animaton_element = document.currentScript.parentElement;
+Plotly.newPlot(plotly_animaton_element,{
+  "data":[
+    {
+    "x":x,
+    "y":y,
+    "mode":"markers",
+    "type":"scatter",
+    "marker":{"size":20}
+  }
+  ],
+  "layout":{"title":"Would you please click the points?"}
+});
+plotly_animaton_element.on{
+  "source":"on",
+  "line":120,
+  "column":10,
+  "end_line":120,
+  "end_column":12
+}("plotly_click",function (){
+  alert("Thanks for clicking.");
+});
+})();
+```
+:::
+
+
+### `echarts`
+`[form]`
+
+`[data form]`
+
+Given a data structure [`data`](#data) and a form [`form`](#form),
+  create a corresponding [Apache Echarts](https://echarts.apache.org/en/index.html)
+  data visualization using [`div-with-script`](#div-with-script).
+
+  The script will include the following:
+
+
+  - A Javscript variable called [`data`](#data) is bound to the [`data`](#data) value
+  converted to JSON.
+
+  - If [`data`](#data) is a map that has some keys of symbol type, then
+  corresponding Javascript variables named by these symbols
+  are bound to the corresponding values converted to JSON.
+
+  - The [`form`](#form) transpiled to Javascript.
+  - Additional code to visualize it.
+
+  The resulting structure is marked by the [Kindly](https://scicloj.github.io/kindly-noted/kindly)
+  standard as `kind/hiccup` with [Kindly options](https://scicloj.github.io/kindly-noted/kindly.html#passing-options)
+  necessart to make the plot work.
+
+  If no [`data`](#data) value is passed, it is considered [`nil`](#nil).
+
+
+#### Examples
+
+
+::: {.sourceClojure}
+```clojure
+(transpile/echarts
+ ;; data
+ [[1 2]
+  [2 4]
+  [3 9]
+  [4 16]]
+ ;; form
+ {:xAxis {}
+  :yAxis {}
+  :series [{:type "scatter"
+            :data 'data}]})
+```
+:::
+
+
+
+```{=html}
+<div style="height:400px;"><script>(function () {
+let data = [[1,2],[2,4],[3,9],[4,16]];
+let chart = echarts.init(document.currentScript.parentElement);
+chart.setOption({
+  "xAxis":{},
+  "yAxis":{},
+  "series":[{"type":"scatter","data":data}]
+});
+})();</script></div>
+```
+
+
+
+::: {.sourceClojure}
+```clojure
+(-> (rdatasets/datasets-mtcars)
+    (tc/select-columns [:wt :mpg :cyl :gear])
+    tc/rows
+    (transpile/echarts {:xAxis {:name "weight"}
+                        :yAxis {:name "miles per gallon"}
+                        :visualMap [{:dimension 2
+                                     :categories ["4" "6" "8"]
+                                     :inRange {:color ["#51689b", "#ce5c5c", "#fbc357"]}
+                                     :name "cylinders"}]
+                        :tooltip {:formatter '(fn [obj]
+                                                (return
+                                                 (+ 
+                                                  "<p>weight:" (. obj value [0]) "</p>"
+                                                  "<p>miles per fallon:" (. obj value [1]) "</p>"
+                                                  "<p>cylinders:" (. obj value [2]) "</p>"
+                                                  "<p>gears:" (. obj value [3]) "</p>")))}
+                        :series [{:type "scatter"
+                                  :symbolSize '(fn [value]
+                                                 (-> value
+                                                     (. [3])
+                                                     (* 5)
+                                                     return))
+                                  :data 'data}]}))
+```
+:::
+
+
+
+```{=html}
+<div style="height:400px;"><script>(function () {
+let data = [[2.62,21.0,6,4],[2.875,21.0,6,4],[2.32,22.8,4,4],[3.215,21.4,6,3],[3.44,18.7,8,3],[3.46,18.1,6,3],[3.57,14.3,8,3],[3.19,24.4,4,4],[3.15,22.8,4,4],[3.44,19.2,6,4],[3.44,17.8,6,4],[4.07,16.4,8,3],[3.73,17.3,8,3],[3.78,15.2,8,3],[5.25,10.4,8,3],[5.424,10.4,8,3],[5.345,14.7,8,3],[2.2,32.4,4,4],[1.615,30.4,4,4],[1.835,33.9,4,4],[2.465,21.5,4,3],[3.52,15.5,8,3],[3.435,15.2,8,3],[3.84,13.3,8,3],[3.845,19.2,8,3],[1.935,27.3,4,4],[2.14,26.0,4,5],[1.513,30.4,4,5],[3.17,15.8,8,5],[2.77,19.7,6,5],[3.57,15.0,8,5],[2.78,21.4,4,4]];
+let chart = echarts.init(document.currentScript.parentElement);
+chart.setOption({
+  "xAxis":{"name":"weight"},
+  "yAxis":{"name":"miles per gallon"},
+  "visualMap":[
+    {
+    "dimension":2,
+    "categories":["4","6","8"],
+    "inRange":{"color":["#51689b","#ce5c5c","#fbc357"]},
+    "name":"cylinders"
+  }
+  ],
+  "tooltip":{
+    "formatter":function (obj){
+      return "<p>weight:" + obj.value[0] + "</p>" + "<p>miles per fallon:" + obj.value[1] + "</p>" + "<p>cylinders:" + obj.value[2] + "</p>" + "<p>gears:" + obj.value[3] + "</p>";
+    }
+  },
+  "series":[
+    {
+    "type":"scatter",
+    "symbolSize":function (value){
+      return value[3] * 5;
+    },
+    "data":data
+  }
+  ]
+});
+})();</script></div>
+```
+
+
+### `plotly`
+`[form]`
+
+`[data form]`
+
+Given a data structure [`data`](#data) and a form [`form`](#form),
+  reate a corrseponding [Plotly.js](https://plotly.com/javascript/)
+  data visualization using [`div-with-script`](#div-with-script).
+
+  The script will include the following:
+
+
+  - A Javscript variable called [`data`](#data) is bound to the [`data`](#data) value
+  converted to JSON.
+
+  - If [`data`](#data) is a map that has some keys of symbol type, then
+  corresponding Javascript variables named by these symbols
+  are bound to the corresponding values converted to JSON.
+
+  - The [`form`](#form) transpiled to Javascript.
+  - Additional code to visualize it.
+
+  The resulting structure is marked by the [Kindly](https://scicloj.github.io/kindly-noted/kindly)
+  standard as `kind/hiccup` with [Kindly options](https://scicloj.github.io/kindly-noted/kindly.html#passing-options)
+  necessart to make the plot work.
+
+  If no [`data`](#data) value is passed, it is considered [`nil`](#nil).
+
+
+#### Examples
+
+
+::: {.sourceClojure}
+```clojure
+(transpile/plotly
+ ;; data
+ {:x [1 2 3 4]
+  :y [3 4 9 16]}
+ ;; form
+ {:data ['{:x data.x
+           :y data.y
+           :mode "markers"
+           :type "scatter"}]})
+```
+:::
+
+
+
+```{=html}
+<div style="height:auto;"><script>(function () {
+let data = {"x":[1,2,3,4],"y":[3,4,9,16]};
+Plotly.newPlot(
+  document.currentScript.parentElement,
+  [{"x":data.x,"y":data.y,"mode":"markers","type":"scatter"}],
+  null,
+  null
+);
+})();</script></div>
+```
+
+
+
+::: {.sourceClojure}
+```clojure
+(transpile/plotly
+ ;; data with symbol bindings
+ {'x [1 2 3 4]
+  'y [3 4 9 16]}
+ ;; form
+ {:data ['{:x x
+           :y y
+           :mode "markers"
+           :type "scatter"}]})
+```
+:::
+
+
+
+```{=html}
+<div style="height:auto;"><script>(function () {
+let data = {"x":[1,2,3,4],"y":[3,4,9,16]};
+let x = data['x'];
+let y = data['y'];
+Plotly.newPlot(
+  document.currentScript.parentElement,
+  [{"x":x,"y":y,"mode":"markers","type":"scatter"}],
+  null,
+  null
+);
+})();</script></div>
+```
+
+
+### `vega-embed`
+`[form]`
+
+`[data form]`
+
+Given a data structure [`data`](#data) and a form [`form`](#form),
+  create a corresponding [Vega-Embed](https://github.com/vega/vega-embed)
+  data visualization using [`div-with-script`](#div-with-script).
+
+  The script will include the following:
+
+
+  - A Javscript variable called [`data`](#data) is bound to the [`data`](#data) value
+  converted to JSON.
+
+  - If [`data`](#data) is a map that has some keys of symbol type, then
+  corresponding Javascript variables named by these symbols
+  are bound to the corresponding values converted to JSON.
+
+  - The [`form`](#form) transpiled to Javascript.
+  - Additional code to visualize it.
+
+  The resulting structure is marked by the [Kindly](https://scicloj.github.io/kindly-noted/kindly)
+  standard as `kind/hiccup` with [Kindly options](https://scicloj.github.io/kindly-noted/kindly.html#passing-options)
+  necessart to make the plot work.
+
+  If no [`data`](#data) value is passed, it is considered [`nil`](#nil).
+
+
+#### Example
+
+
+::: {.sourceClojure}
+```clojure
+(transpile/vega-embed
+ ;; data
+ [{:x 1 :y 1}
+  {:x 2 :y 4}
+  {:x 3 :y 9}
+  {:x 4 :y 16}]
+ ;; form
+ {:data {:values 'data}
+  :mark "point"
+  :encoding {:x {:field "x" :type "quantitative"}
+             :y {:field "y" :type "quantitative"}}})
+```
+:::
+
+
+
+```{=html}
+<div style="height:auto;"><script>(function () {
+let data = [{"x":1,"y":1},{"x":2,"y":4},{"x":3,"y":9},{"x":4,"y":16}];
+vegaEmbed(document.currentScript.parentElement,{
+  "data":{"values":data},
+  "mark":"point",
+  "encoding":{
+    "x":{"field":"x","type":"quantitative"},
+    "y":{"field":"y","type":"quantitative"}
+  }
+});
+})();</script></div>
+```
+
+
+### `highcharts`
+`[form]`
+
+`[data form]`
+
+Given a data structure [`data`](#data) and a form [`form`](#form),
+  create a corresponding [Highcharts](https://www.highcharts.com/)
+  data visualization using [`div-with-script`](#div-with-script).
+
+  The script will include the following:
+
+
+  - A Javscript variable called [`data`](#data) is bound to the [`data`](#data) value
+  converted to JSON.
+
+  - If [`data`](#data) is a map that has some keys of symbol type, then
+  corresponding Javascript variables named by these symbols
+  are bound to the corresponding values converted to JSON.
+
+  - The [`form`](#form) transpiled to Javascript.
+  - Additional code to visualize it.
+
+  The resulting structure is marked by the [Kindly](https://scicloj.github.io/kindly-noted/kindly)
+  standard as `kind/hiccup` with [Kindly options](https://scicloj.github.io/kindly-noted/kindly.html#passing-options)
+  necessart to make the plot work.
+
+  If no [`data`](#data) value is passed, it is considered [`nil`](#nil).
+
+
+#### Example
+
+
+::: {.sourceClojure}
+```clojure
+(transpile/highcharts
+ ;; data
+ [[1 2]
+  [2 4]
+  [3 9]
+  [4 16]]
+ ;; form
+ {:title {:text "a scatterplot"}
+  :chart {:type "scatter"}
+  :series [{:data 'data}]})
+```
+:::
+
+
+
+```{=html}
+<div style="height:auto;"><script>(function () {
+let data = [[1,2],[2,4],[3,9],[4,16]];
+Highcharts.chart(document.currentScript.parentElement,{
+  "title":{"text":"a scatterplot"},
+  "chart":{"type":"scatter"},
+  "series":[{"data":data}]
+});
+})();</script></div>
+```
+
+
+### `leaflet`
+`[form]`
+
+`[data form]`
+
+Given a data structure [`data`](#data) and a form [`form`](#form),
+  create a corresponding [Leaflet](https://leafletjs.com/)
+  data visualization using [`div-with-script`](#div-with-script).
+
+  The script will include the following:
+
+
+  - A Javscript variable called [`data`](#data) is bound to the [`data`](#data) value
+  converted to JSON.
+
+  - If [`data`](#data) is a map that has some keys of symbol type, then
+  corresponding Javascript variables named by these symbols
+  are bound to the corresponding values converted to JSON.
+
+  - The [`form`](#form) transpiled to Javascript, and is assumed
+  to define a function to process a Leaflet map.
+
+  - Additional code to visualize it.
+
+  The resulting structure is marked by the [Kindly](https://scicloj.github.io/kindly-noted/kindly)
+  standard as `kind/hiccup` with [Kindly options](https://scicloj.github.io/kindly-noted/kindly.html#passing-options)
+  necessart to make the plot work.
+
+  If no [`data`](#data) value is passed, it is considered [`nil`](#nil).
+
+
+#### Example
+
+
+::: {.sourceClojure}
+```clojure
+(transpile/leaflet
+ ;; data with symbol bindings
+ {'center [-37.84 144.95]
+  'zoom 11
+  'provider "OpenStreetMap.Mapnik"
+  'marker [-37.9 144.8]
+  'popup "<i style='color:purple'>Have you been here?</i>"}
+ ;; form
+ '(fn [m]
+    (m.setView center zoom)
+    (-> (L.tileLayer.provider provider)
+        (. (addTo m)))
+    (-> marker
+        L.marker
+        (. (addTo m))
+        (. (bindPopup popup))
+        (. (openPopup)))))
+```
+:::
+
+
+
+```{=html}
+<div style="height:400px;"><script>(function () {
+let data = {"center":[-37.84,144.95],"zoom":11,"provider":"OpenStreetMap.Mapnik","marker":[-37.9,144.8],"popup":"<i style='color:purple'>Have you been here?<\/i>"};
+let center = data['center'];
+let zoom = data['zoom'];
+let provider = data['provider'];
+let marker = data['marker'];
+let popup = data['popup'];
+let f = function (m){
+  m.setView(center,zoom);
+  L.tileLayer.provider(provider).addTo{
+    "source":"addTo",
+    "line":257,
+    "column":13,
+    "end_line":257,
+    "end_column":18
+  }(m);
+  L.marker(marker).addTo{
+    "source":"addTo",
+    "line":260,
+    "column":13,
+    "end_line":260,
+    "end_column":18
+  }(m).bindPopup{
+    "source":"bindPopup",
+    "line":261,
+    "column":13,
+    "end_line":261,
+    "end_column":22
+  }(popup).openPopup{
+    "source":"openPopup",
+    "line":262,
+    "column":13,
+    "end_line":262,
+    "end_column":22
+  }();
+};
+let m = L.map(document.currentScript.parentElement);
+f(m);
+})();</script></div>
+```
+
+
+
+## Danymic vars 🎧
+
+### `*base-kindly-options*`
+Base [Kindly options](https://scicloj.github.io/kindly-noted/kindly.html#passing-options)
+  for structures generated by [`div-with-script`](#div-with-script).
+
+
+::: {.sourceClojure}
+```clojure
+transpile/*base-kindly-options*
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:style {:height :auto}}
+
+```
+:::
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/tableplot/blob/main/notebooks/tableplot_book/transpile_reference.clj">notebooks/tableplot_book/transpile_reference.clj</a></small></small></pre></div>
+```

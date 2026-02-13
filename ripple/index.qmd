@@ -1,0 +1,216 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+    toc-expand: 3
+    number-depth: 1
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Preface
+
+
+
+**Applied signal processing in Clojure**
+
+Ripple provides high-performance signal processing algorithms with a focus on scientific computing applications.
+
+While [Fastmath](https://generateme.github.io/fastmath/clay) 
+provides general scientific computing capabilities, Ripple offers a space for specialized methods of specific domains.
+
+
+Current modules:
+
+
+- **[MALDI-TOF](https://en.wikipedia.org/wiki/Matrix-assisted_laser_desorption/ionization) mass spectrometry** — [MALDIquant](https://strimmerlab.github.io/software/maldiquant/)-compatible preprocessing pipeline (validated against the R reference implementation)
+- **Cardiovascular signals** — [ECG](https://en.wikipedia.org/wiki/Electrocardiography) and [PPG](https://en.wikipedia.org/wiki/Photoplethysmogram) processing: filtering, peak detection, and [heart rate variability](https://en.wikipedia.org/wiki/Heart_rate_variability) analysis
+- **Respiratory signals** — Breathing rate, amplitude, phase, symmetry, RRV, and [RVT](https://en.wikipedia.org/wiki/Respiratory_volume_per_time) (ported from [NeuroKit2](https://github.com/neuropsychology/NeuroKit))
+
+## General info
+|||
+|-|-|
+|Website | [https://scicloj.github.io/ripple/](https://scicloj.github.io/ripple/)
+|Source |[![(GitHub repo)](https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&logo=github&logoColor=white)](https://github.com/scicloj/ripple)|
+|Deps |[![Clojars Project](https://img.shields.io/clojars/v/org.scicloj/ripple.svg)](https://clojars.org/org.scicloj/ripple)|
+|License |[MIT](https://github.com/scicloj/ripple/blob/main/LICENSE)|
+|Status |🛠alpha🛠|
+
+## Features
+
+### MALDI-TOF Mass Spectrometry
+
+
+- **Variance stabilization** — Square root transformation
+- **Noise reduction** — [Savitzky-Golay](https://en.wikipedia.org/wiki/Savitzky%E2%80%93Golay_filter) polynomial smoothing, [moving average](https://en.wikipedia.org/wiki/Moving_average), [median filter](https://en.wikipedia.org/wiki/Median_filter)
+- **Baseline correction** — [SNIP](https://doi.org/10.1016/0168-583X(88)90063-8) (Statistics-sensitive Non-linear Iterative Peak-clipping), [TopHat](https://en.wikipedia.org/wiki/Top-hat_transform) morphological filter
+- **Normalization** — [TIC](https://en.wikipedia.org/wiki/Total_ion_current) (Total Ion Current) using [trapezoid rule](https://en.wikipedia.org/wiki/Trapezoidal_rule), median calibration
+- **Peak detection** — Local maxima with [MAD](https://en.wikipedia.org/wiki/Median_absolute_deviation) noise estimation and [SNR](https://en.wikipedia.org/wiki/Signal-to-noise_ratio) filtering
+- **Spectral binning** — Convert variable-length spectra to fixed-width feature vectors for ML
+- **Multi-sample alignment** — Peak binning, frequency filtering, and intensity matrix construction
+
+All algorithms validated against R [MALDIquant](https://strimmerlab.github.io/software/maldiquant/) — exact match or < 1e-5 difference.
+
+### Cardiovascular Signal Processing
+
+
+- **[Butterworth](https://en.wikipedia.org/wiki/Butterworth_filter) filtering** — High-pass, band-pass, and band-stop (notch) filters via [jDSP](https://github.com/psambit9791/jDSP)
+- **ECG cleaning** — [NeuroKit2](https://github.com/neuropsychology/NeuroKit) (broadband) and Hamilton (QRS-band) methods
+- **PPG cleaning** — Elgendi bandpass method
+- **[R-peak](https://en.wikipedia.org/wiki/QRS_complex) detection** — NeuroKit gradient-based and Hamilton adaptive threshold methods
+- **PPG systolic peak detection** — Elgendi two-moving-average method
+- **Artifact correction** — Missed/extra beat handling via [RR-interval](https://en.wikipedia.org/wiki/RR_interval) analysis
+- **[Heart rate variability](https://en.wikipedia.org/wiki/Heart_rate_variability)** — Time-domain indices (MeanNN, SDNN, RMSSD, pNN50, CVNN, etc.)
+- **Synthetic signal generators** — [ECGSYN](https://physionet.org/content/ecgsyn/1.0.0/) ECG and Gaussian-stamp PPG with configurable heart rate, noise, and drift
+
+### Respiratory Signal Processing
+
+
+- **Bandpass filtering** — Khodadad2018 method (0.05–3 Hz [Butterworth](https://en.wikipedia.org/wiki/Butterworth_filter))
+- **Peak and trough detection** — [Prominence](https://en.wikipedia.org/wiki/Topographic_prominence)-based filtering for robust inhalation/exhalation onset detection
+- **Breathing rate** — Instantaneous and continuous ([Akima spline](https://en.wikipedia.org/wiki/Akima_spline) interpolation)
+- **Respiratory amplitude** — Standard and prepost methods
+- **Phase labeling** — Inspiration/expiration with completion percentage
+- **Cycle symmetry** — Peak-trough ratio (Cole & Voytek, 2019)
+- **Respiratory rate variability (RRV)** — Time-domain indices (SDBB, RMSSD, CVBB, etc.)
+- **[Respiratory volume per time](https://en.wikipedia.org/wiki/Respiratory_volume_per_time) (RVT)** — Power2020 method for [fMRI](https://en.wikipedia.org/wiki/Functional_magnetic_resonance_imaging) confound estimation
+- **Synthetic signal generator** — Sinusoidal model with seedable RNG
+
+## Installation
+
+Add to your `deps.edn`:
+
+```clojure
+{:deps {org.scicloj/ripple {:mvn/version "0.1.0"}}}
+```
+
+## Quick Start
+
+### MALDI-TOF
+
+```clojure
+(require '[scicloj.ripple.maldi :as maldi]
+         '[tablecloth.api :as tc])
+
+;; A spectrum is a dataset with :mass and :intensity columns
+(def spectrum (tc/dataset {:mass masses :intensity intensities}))
+
+;; Preprocess with MALDIquant-compatible pipeline
+(def preprocessed
+  (maldi/preprocess-spectrum-data
+   spectrum
+   {:should-sqrt-transform true
+    :smooth-window 11
+    :baseline-iterations 20
+    :should-tic-normalize true}))
+
+;; Detect peaks
+(def peaks (maldi/detect-peaks (:intensity preprocessed)
+                               {:half-window-size 20 :snr 2}))
+
+;; Bin for ML (6000 fixed-width bins, DRIAMS parameters)
+(def binned (maldi/bin-spectrum preprocessed {:range [2000 20000] :step 3}))
+```
+
+### Cardiovascular Signals
+
+```clojure
+(require '[scicloj.ripple.cardio :as cardio])
+
+;; Generate a synthetic ECG (or use real data as a double array)
+(def ecg (cardio/synthetic-ecg {:sampling-rate 500 :duration 60 :heart-rate 72}))
+
+;; Clean → detect R-peaks → compute HRV
+(def cleaned (cardio/ecg-clean ecg 500 {:method :neurokit :powerline 50}))
+(def peaks   (cardio/ecg-findpeaks cleaned 500 {:method :neurokit}))
+(def rr      (cardio/peaks->rr-intervals peaks 500))
+(def hrv     (cardio/hrv-time rr))
+
+(:mean-hr hrv)  ;; => ~72.0
+(:rmssd hrv)    ;; parasympathetic tone index (ms)
+```
+
+### Respiratory Signals
+
+```clojure
+(require '[scicloj.ripple.rsp :as rsp])
+
+;; Generate a synthetic respiratory signal (or use real data as a double array)
+(def signal (rsp/synthetic-rsp {:sampling-rate 1000 :duration 60 :respiratory-rate 15}))
+
+;; Clean → detect peaks/troughs → compute RRV
+(def cleaned  (rsp/rsp-clean signal 1000 {:method :khodadad2018}))
+(def extrema  (rsp/rsp-findpeaks cleaned 1000 {}))
+(def bb       (rsp/peaks->bb-intervals (:troughs extrema) 1000))
+(def rrv      (rsp/rrv-time bb))
+
+(:mean-br rrv)  ;; => ~15.0 BPM
+(:sdbb rrv)     ;; breath-to-breath variability (ms)
+```
+
+## Documentation
+
+See the [Ripple book](https://scicloj.github.io/ripple/) for tutorials and API documentation.
+
+## API Namespaces
+
+| Namespace | Purpose |
+|:----------|:--------|
+| `scicloj.ripple.maldi` | Public MALDI API — preprocessing, peaks, binning, multi-sample alignment |
+| `scicloj.ripple.cardio` | Public cardio API — filters, peaks, RR, HRV |
+| `scicloj.ripple.rsp` | Public RSP API — cleaning, peaks, amplitude, phase, symmetry, rate, RRV, RVT |
+
+## Development
+
+```bash
+./run_tests.sh              # run all tests (requires R + MALDIquant)
+./setup_r.sh                # install MALDIquant
+./setup_python.sh           # install NeuroKit2 + HeartPy (for Python interop notebook)
+clojure -T:build ci         # test + build JAR
+```
+
+## References
+
+
+- **MALDIquant**: Gibb & Strimmer (2012). [MALDIquant: a versatile R package for the analysis of mass spectrometry data](https://academic.oup.com/bioinformatics/article/28/17/2270/242952). *Bioinformatics*, 28(17), 2270–2271.
+- **MALDIquant tutorial**: Gibb & Strimmer (2016). [Mass Spectrometry Analysis Using MALDIquant](https://arxiv.org/abs/1607.03180). Chapter 11 in Datta & Mertens (eds), *Statistical Analysis of Proteomics, Metabolomics, and Lipidomics Data Using Mass Spectrometry*. Springer.
+- **MALDI-TOF + ML review**: Schmidt Santiago et al. (2025). [Machine Learning applied to MALDI-TOF data in a clinical setting: a systematic review](https://doi.org/10.1101/2025.01.25.634879). *bioRxiv*.
+- **DRIAMS**: Weis et al. (2020). [Direct antimicrobial resistance prediction from clinical MALDI-TOF mass spectra using machine learning](https://www.nature.com/articles/s41591-019-0650-9). *Nature Medicine*, 26(1), 148–152.
+- **NeuroKit2**: Makowski et al. (2021). [NeuroKit2: A Python toolbox for neurophysiological signal processing](https://doi.org/10.3758/s13428-020-01516-y). *Behavior Research Methods*, 53(4), 1689–1696.
+- **HeartPy**: van Gent et al. (2019). [HeartPy: A novel heart rate algorithm for the analysis of noisy signals](https://doi.org/10.1016/j.trf.2019.09.015). *Transportation Research Part F*, 66, 368–378.
+- **RSP filtering**: Khodadad et al. (2018). [Optimized breath detection algorithm in electrical impedance tomography](https://doi.org/10.1088/1361-6579/aad7e6). *Physiological Measurement*, 39(9), 094001.
+- **Cycle analysis**: Cole, S. & Voytek, B. (2019). [Cycle-by-cycle analysis of neural oscillations](https://doi.org/10.1152/jn.00273.2019). *J Neurophysiology*, 122(2), 849–861.
+- **RVT**: Power et al. (2020). [Characteristics of respiratory measures in young adults scanned at rest](https://doi.org/10.1016/j.neuroimage.2019.116234). *NeuroImage*, 204, 116234.
+- **ECGSYN**: McSharry et al. (2003). [A dynamical model for generating synthetic electrocardiogram signals](https://doi.org/10.1109/TBME.2003.808805). *IEEE TBME*, 50(3), 289–294.
+
+## License
+
+MIT License — see LICENSE file.
+
+---
+
+Part of the [scicloj](https://scicloj.github.io/) ecosystem for scientific computing in Clojure.
+
+
+## Chapters in this book
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/index.clj">notebooks/index.clj</a></small></small></pre></div>
+```

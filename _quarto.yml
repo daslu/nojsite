@@ -1,0 +1,85 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "Scicloj Libraries"
+  search: true
+  navbar:
+    left:
+      - text: "Home"
+        href: index.qmd
+      - text: "Tableplot"
+        href: tableplot/index.qmd
+      - text: "Pocket"
+        href: pocket/index.qmd
+      - text: "Ripple"
+        href: ripple/index.qmd
+  sidebar:
+    - title: "Scicloj Libraries"
+      style: docked
+      contents:
+        - index.qmd
+        - section: "Tableplot"
+          contents:
+            - tableplot/index.qmd
+            - tableplot/plotly_walkthrough.qmd
+            - tableplot/plotly_reference.qmd
+            - tableplot/hanami_walkthrough.qmd
+            - tableplot/transpile_reference.qmd
+            - tableplot/dataflow_walkthrough.qmd
+        - section: "Pocket"
+          contents:
+            - pocket/index.qmd
+            - pocket/getting_started.qmd
+            - pocket/configuration.qmd
+            - pocket/logging.qmd
+            - pocket/recursive_caching_in_pipelines.qmd
+            - pocket/usage_practices.qmd
+            - pocket/real_world_walkthrough.qmd
+            - pocket/concurrency.qmd
+            - pocket/extending_pocket.qmd
+            - pocket/ml_workflows.qmd
+            - pocket/pocket_model.qmd
+            - pocket/pocket_pipeline.qmd
+            - pocket/cache_keys.qmd
+            - pocket/developing_pocket.qmd
+            - pocket/api_reference.qmd
+        - section: "Ripple"
+          contents:
+            - ripple/index.qmd
+            - section: "Getting Started"
+              contents:
+                - ripple/quickstart.qmd
+            - section: "Signal Processing Algorithms"
+              contents:
+                - ripple/maldi_algorithms_explained.qmd
+                - ripple/cardio_algorithms_explained.qmd
+                - ripple/rsp_algorithms_explained.qmd
+            - section: "Real-World Data"
+              contents:
+                - ripple/driams_exploration.qmd
+                - ripple/wesad_exploration.qmd
+            - section: "Calling External Libraries"
+              contents:
+                - ripple/maldiquant_interop.qmd
+                - ripple/neurokit2_comparison.qmd
+            - section: "Validation & Edge Cases"
+              contents:
+                - ripple/maldiquant_comparison.qmd
+                - ripple/maldiquant_test_vectors.qmd
+                - ripple/maldi_validation.qmd
+            - section: "API Reference"
+              contents:
+                - ripple/maldi_api_reference.qmd
+                - ripple/cardio_api_reference.qmd
+                - ripple/rsp_api_reference.qmd
+
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    toc-expand: 3
+    number-depth: 1
+    theme: [cosmo, notebooks/custom.scss]
+    filters: [notebooks/collapse-callouts.lua]

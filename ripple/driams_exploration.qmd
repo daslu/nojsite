@@ -1,0 +1,189 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+    toc-expand: 3
+    number-depth: 1
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Exploring the DRIAMS Dataset
+
+The [DRIAMS dataset](https://datadryad.org/stash/dataset/doi:10.5061/dryad.bzkh1899q)
+(Database of Resistance against Antimicrobials with [MALDI-TOF](https://en.wikipedia.org/wiki/Matrix-assisted_laser_desorption/ionization)
+Mass Spectrometry) is a large-scale collection of MALDI-TOF mass
+spectra linked to antimicrobial resistance profiles, published by
+[Weis et al. (2022)](https://doi.org/10.1038/s41591-021-01619-9).
+
+The dataset contains spectra from four Swiss hospital sites:
+
+
+- **DRIAMS-A** — University Hospital of Basel (2015–2018, ~80K spectra)
+- **DRIAMS-B** — Canton Hospital Basel-Land (2018, ~6K spectra)
+- **DRIAMS-C** — Canton Hospital Aarau (2018, ~22K spectra)
+- **DRIAMS-D** — Viollier AG laboratory (2018, ~76K spectra)
+
+Each spectrum comes with species identification and, where available,
+antimicrobial susceptibility results (R/S/I) for dozens of
+antibiotics — making this an ideal dataset for applying Ripple's
+MALDI preprocessing pipeline to real clinical data.
+
+
+## Download
+
+1. Go to the [Dryad repository](https://datadryad.org/stash/dataset/doi:10.5061/dryad.bzkh1899q)
+2. Download the four `.tar.gz` archives (DRIAMS-A through D)
+3. Extract so that site folders are under a `DRIAMS/` directory
+
+This notebook assumes the dataset is available at `DRIAMS/` relative
+to the project root (e.g., via a symlink). We use only the `raw/`
+and `id/` subdirectories — Ripple handles preprocessing.
+
+**Note:** The raw spectra in DRIAMS are individual `.txt` files
+(~20K lines each). We recommend gzipping them after extraction
+(`gzip DRIAMS-*/raw/*/*.txt`) to save disk space — the dataset
+shrinks from ~60 GB to ~15 GB. This notebook assumes gzipped
+files (`.txt.gz`); tablecloth reads them transparently.
+
+
+::: {.sourceClojure}
+```clojure
+(ns ripple-book.driams-exploration
+  (:require
+   ;; Ripple MALDI public API:
+   [scicloj.ripple.maldi :as maldi]
+   ;; Table processing (https://scicloj.github.io/tablecloth/):
+   [tablecloth.api :as tc]
+   ;; Interactive plotting via Plotly (https://scicloj.github.io/tableplot/):
+   [scicloj.tableplot.v1.plotly :as plotly]
+   ;; Annotating kinds of visualizations (https://scicloj.github.io/kindly-noted/):
+   [scicloj.kindly.v4.kind :as kind]))
+```
+:::
+
+
+
+## Data Format
+
+
+### Raw spectra
+
+Each spectrum is a gzipped text file with a 2-line header
+(original file path and UUID) followed by space-separated
+mass/intensity pairs — typically ~20,000 points spanning
+roughly 2,000–20,000 Da.
+
+
+### Metadata
+
+The `id/` directory contains gzipped CSVs mapping each spectrum
+code to its species and antimicrobial resistance profile.
+Resistance is encoded as R (resistant), S (susceptible), or
+I (intermediate) for each tested antibiotic.
+
+
+## Reading a Raw Spectrum
+
+tablecloth can read gzipped text files directly. The two header
+lines are skipped automatically (they start with `#` and `"`).
+We just need to specify space as the separator and rename the
+columns.
+
+
+::: {.sourceClojure}
+```clojure
+(defn load-raw-spectrum
+  "Load a raw DRIAMS spectrum from a gzipped text file.
+  Returns a tablecloth dataset with :mass and :intensity columns."
+  [path]
+  (-> path
+      (tc/dataset {:separator " "})
+      (tc/rename-columns [:mass :intensity])))
+```
+:::
+
+
+Let's load one spectrum from DRIAMS-A (2018):
+
+
+::: {.sourceClojure}
+```clojure
+(def test-spectrum-path
+  "DRIAMS/DRIAMS-A/raw/2018/00006690-1411-4a89-87cc-ab84678cc9fb_MALDI1.txt.gz")
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def raw-spectrum (load-raw-spectrum test-spectrum-path))
+```
+:::
+
+
+
+::: {.callout-important collapse=false}
+## Syntax error macroexpanding at (NO_SOURCE_FILE:84:19).
+DRIAMS/DRIAMS-A/raw/2018/00006690-1411-4a89-87cc-ab84678cc9fb_MALDI1.txt.gz (No such file or directory)
+```
+                               clojure.core/eval              core.clj: 3232
+                                             ...                           
+ripple-book.driams-exploration/load-raw-spectrum            REPL Input:     
+                          tablecloth.api/dataset               api.clj:  912
+                  tablecloth.api.dataset/dataset           dataset.clj:   91
+                       tech.v3.dataset/->dataset           dataset.clj:  125
+                    tech.v3.dataset.io/->dataset                io.clj:  243
+                                             ...                           
+             tech.v3.dataset.io.csv/eval42333/fn               csv.clj:  161
+                 tech.v3.dataset.io.csv/load-csv               csv.clj:  144
+               tech.v3.dataset.io/wrap-stream-fn                io.clj:   42
+                                             ...                           
+                    tech.v3.io/gzip-input-stream                io.clj:   86
+                    tech.v3.io/gzip-input-stream                io.clj:   88
+                                             ...                           
+                         tech.v3.io/input-stream                io.clj:   69
+                         tech.v3.io/input-stream                io.clj:   75
+                                             ...                           
+                    clojure.java.io/input-stream                io.clj:  124
+                    clojure.java.io/input-stream                io.clj:  139
+                            clojure.java.io/fn/G                io.clj:   72
+                              clojure.java.io/fn                io.clj:  261
+                            clojure.java.io/fn/G                io.clj:   72
+                              clojure.java.io/fn                io.clj:  232
+                  java.io.FileInputStream.<init>  FileInputStream.java:  152
+                    java.io.FileInputStream.open  FileInputStream.java:  213
+                   java.io.FileInputStream.open0  FileInputStream.java:     
+          java.io.FileNotFoundException: DRIAMS/DRIAMS-A/raw/2018/00006690-1411-4a89-87cc-ab84678cc9fb_MALDI1.txt.gz (No such file or directory)
+clojure.lang.Compiler$CompilerException: Syntax error macroexpanding at (NO_SOURCE_FILE:84:19).
+    data: #:clojure.error{:phase :execution,
+                      :line 84,
+                      :column 19,
+                      :source "NO_SOURCE_FILE"}
+
+
+```
+:::
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/ripple_book/driams_exploration.clj">notebooks/ripple_book/driams_exploration.clj</a></small></small></pre></div>
+```

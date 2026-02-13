@@ -1,0 +1,16 @@
+---
+title: "Scicloj Libraries"
+---
+
+Welcome to the unified documentation for Scicloj libraries.
+
+## Libraries
+
+### [Tableplot](tableplot/index.qmd)
+Easy layered graphics with Hanami & Tablecloth.
+
+### [Pocket](pocket/index.qmd)
+A caching and memoization library for Clojure.
+
+### [Ripple](ripple/index.qmd)
+Signal processing for MALDI-TOF mass spectrometry and cardiovascular data.

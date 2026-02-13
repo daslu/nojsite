@@ -1,0 +1,107 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+    toc-expand: 3
+    number-depth: 1
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# NeuroKit2 & HeartPy Comparison
+
+Comparing Ripple's cardiovascular signal processing against the
+reference Python libraries
+[NeuroKit2](https://github.com/neuropsychology/NeuroKit) and
+[HeartPy](https://github.com/paulvangentcom/heartrate_analysis_python),
+called from Clojure via
+[libpython-clj](https://github.com/clj-python/libpython-clj).
+
+**Requires:** `.venv` with neurokit2 and heartpy installed
+(run `./setup_python.sh`).
+
+
+::: {.sourceClojure}
+```clojure
+(ns ripple-book.neurokit2-comparison
+  (:require
+   ;; Ripple cardio public API:
+   [scicloj.ripple.cardio :as cardio]
+   ;; Table processing (https://scicloj.github.io/tablecloth/):
+   [tablecloth.api :as tc]
+   ;; Interactive plotting via Plotly (https://scicloj.github.io/tableplot/):
+   [scicloj.tableplot.v1.plotly :as plotly]
+   ;; Annotating kinds of visualizations (https://scicloj.github.io/kindly-noted/):
+   [scicloj.kindly.v4.kind :as kind]
+   ;; Python interop (https://github.com/clj-python/libpython-clj):
+   [libpython-clj2.python :as py]
+   [libpython-clj2.require :refer [require-python]]
+   ;; Zero-copy numpy array support:
+   [libpython-clj2.python.np-array]))
+```
+:::
+
+
+
+::: {.callout-important collapse=false}
+## Syntax error compiling at (libpython_clj2/require.clj:1:1).
+namespace 'libpython-clj2.metadata' not found
+```
+                                         clojure.core/eval     core.clj: 3232
+                                                       ...                  
+                ripple-book.neurokit2-comparison/eval75493   REPL Input:     
+ripple-book.neurokit2-comparison/eval75493/loading--auto--   REPL Input:     
+                                                       ...                  
+                                      clojure.core/require     core.clj: 6066 (repeats 2 times)
+                                                       ...                  
+                                    clojure.core/load-libs     core.clj: 6028
+                                    clojure.core/load-libs     core.clj: 6044
+                                                       ...                  
+                                     clojure.core/load-lib     core.clj: 5981
+                                     clojure.core/load-lib     core.clj: 6002
+                                  clojure.core/load-lib/fn     core.clj: 6003
+                                     clojure.core/load-one     core.clj: 5961
+                                                       ...                  
+                                         clojure.core/load     core.clj: 6172
+                                         clojure.core/load     core.clj: 6188
+                                      clojure.core/load/fn     core.clj: 6189
+                                                       ...                  
+                          libpython-clj2.require/eval75501  require.clj:    1
+          libpython-clj2.require/eval75501/loading--auto--  require.clj:    1
+                                                       ...                  
+                                      clojure.core/require     core.clj: 6066 (repeats 2 times)
+                                                       ...                  
+                                    clojure.core/load-libs     core.clj: 6028
+                                    clojure.core/load-libs     core.clj: 6044
+                    java.lang.Exception: namespace 'libpython-clj2.metadata' not found
+clojure.lang.Compiler$CompilerException: Syntax error compiling at (libpython_clj2/require.clj:1:1).
+    data: #:clojure.error{:phase :compile-syntax-check,
+                      :line 1,
+                      :column 1,
+                      :source "libpython_clj2/require.clj"}
+
+
+```
+:::
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/ripple_book/neurokit2_comparison.clj">notebooks/ripple_book/neurokit2_comparison.clj</a></small></small></pre></div>
+```

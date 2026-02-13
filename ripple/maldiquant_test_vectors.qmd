@@ -1,0 +1,1067 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+    toc-expand: 3
+    number-depth: 1
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# MALDIquant Test Vectors
+
+This notebook validates Ripple against
+[MALDIquant](https://cran.r-project.org/package=MALDIquant)'s own
+([Gibb & Strimmer, 2016](https://arxiv.org/abs/1607.03180))
+[testthat](https://testthat.r-lib.org/) test suite (version 1.22.3).
+
+Rather than designing our own test cases, we extract the concrete
+expected values that MALDIquant's developers use for their unit tests
+and verify that Ripple produces identical results. This is the
+strongest form of compatibility validation — if we pass MALDIquant's
+own tests, our implementations are faithful to the reference.
+
+**Note:** This notebook requires `impl` namespaces to test individual
+internal functions at a finer granularity than the public API exposes.
+
+
+::: {.sourceClojure}
+```clojure
+(ns ripple-book.maldiquant-test-vectors
+  (:require
+   ;; Ripple MALDI signal processing internals:
+   [scicloj.ripple.maldi.impl.signal :as signal]
+   ;; R interop (https://github.com/scicloj/clojisr):
+   [clojisr.v1.r :as r :refer [r r->clj]]
+   ;; Annotating kinds of visualizations (https://scicloj.github.io/kindly-noted/):
+   [scicloj.kindly.v4.kind :as kind]))
+```
+:::
+
+
+
+## Setup
+
+
+::: {.sourceClojure}
+```clojure
+(r "library(MALDIquant)")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1] "MALDIquant" "Rserve"     "stats"      "graphics"   "grDevices" 
+[6] "utils"      "datasets"   "methods"    "base"      
+
+
+```
+:::
+
+
+
+## 1. Local Maxima Detection
+
+A local maximum is a point whose intensity is the highest within its
+sliding window. MALDIquant pads the input with zeros on both sides
+before running a C-level sliding-window scan. The internal R function
+`.localMaxima` is called by `detectPeaks`.
+
+
+### Test vector from test_localMaxima-functions.R
+
+`y = c(1, 1, 2, 1, 1, 3, 4)` with `halfWindowSize=1`
+Expected: `c(TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, TRUE)`
+
+
+::: {.sourceClojure}
+```clojure
+(def maxima-test-1
+  (let [y [1.0 1.0 2.0 1.0 1.0 3.0 4.0]
+        result (signal/find-local-maxima-logical y {:half-window-size 1})]
+    (vec (for [i (range (count y))] (aget result i)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+maxima-test-1
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[true false true false false false true]
+
+```
+:::
+
+
+
+### Test vectors from test_findLocalMaximaLogical-methods.R
+
+`intensity = c(1, 2, 1, 2, 1)`:
+
+
+- `halfWindowSize=1` → `c(FALSE, TRUE, FALSE, TRUE, FALSE)`
+- `halfWindowSize=2` → `c(FALSE, TRUE, FALSE, FALSE, FALSE)`
+
+
+::: {.sourceClojure}
+```clojure
+(def maxima-test-hws1
+  (let [y [1.0 2.0 1.0 2.0 1.0]
+        result (signal/find-local-maxima-logical y {:half-window-size 1})]
+    (vec (for [i (range 5)] (aget result i)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+maxima-test-hws1
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[false true false true false]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def maxima-test-hws2
+  (let [y [1.0 2.0 1.0 2.0 1.0]
+        result (signal/find-local-maxima-logical y {:half-window-size 2})]
+    (vec (for [i (range 5)] (aget result i)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+maxima-test-hws2
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[false true false false false]
+
+```
+:::
+
+
+
+## 2. MAD Noise Estimation
+
+MALDIquant uses R's `stats::mad` for
+[Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation):
+`median(|x - median(x)|) * 1.4826`.
+
+A subtle but critical detail: the median must use the standard
+interpolated definition (average of two middle values for even-length
+sequences). See the even-length test below.
+
+
+### Test vector from test_estimateNoise-methods.R
+
+`intensity = rep(10:1, 2)` → noise = `stats::mad(rep(10:1, 2))`
+
+
+::: {.sourceClojure}
+```clojure
+(def mad-test-data (vec (concat (range 10 0 -1) (range 10 0 -1))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-mad (first (r->clj (r (str "mad(c(" (clojure.string/join "," mad-test-data) "))")))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-mad (signal/estimate-noise-mad (mapv double mad-test-data) {}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+{:r r-mad :clj clj-mad :diff (Math/abs (- clj-mad r-mad))}
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:r 3.7064999999999997, :clj 3.7064999999999997, :diff 0.0}
+
+```
+:::
+
+
+
+### Even-length MAD (exercises the median fix)
+
+For `[1, 2, 3, 4]`:
+
+
+- R median = 2.5 (average of 2 and 3)
+- abs deviations = [1.5, 0.5, 0.5, 1.5] → sorted [0.5, 0.5, 1.5, 1.5]
+- median of abs deviations = 1.0
+- MAD = 1.0 * 1.4826 = 1.4826
+
+
+::: {.sourceClojure}
+```clojure
+(def mad-even-test
+  (let [x [1.0 2.0 3.0 4.0]
+        clj-result (signal/estimate-noise-mad x {})]
+    {:clj clj-result :expected 1.4826}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+mad-even-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:clj 1.4826, :expected 1.4826}
+
+```
+:::
+
+
+
+## 3. Peak Detection
+
+MALDIquant's `detectPeaks` combines three steps:
+
+1. Find local maxima (sliding window)
+2. Estimate noise using MAD
+3. Keep peaks where `intensity > (SNR * noise)`
+
+When noise is zero (e.g. a constant-valued spectrum), the threshold
+becomes zero, so all positive local maxima pass. This matches
+MALDIquant's `isAboveNoise` check.
+
+
+### Test vector from test_detectPeaks-methods.R
+
+`createMassSpectrum(mass=1:5, intensity=c(1, 2, 1, 2, 1))`
+`detectPeaks(halfWindowSize=1)` → peaks at masses 2 and 4
+
+
+::: {.sourceClojure}
+```clojure
+(def peaks-test
+  (let [intensities [1.0 2.0 1.0 2.0 1.0]
+        peaks (signal/detect-peaks intensities {:half-window-size 1 :snr 2})]
+    peaks))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+peaks-test
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1 3]
+
+```
+:::
+
+
+Verify peak intensities
+
+
+::: {.sourceClojure}
+```clojure
+(mapv #(nth [1.0 2.0 1.0 2.0 1.0] %) peaks-test)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[2.0 2.0]
+
+```
+:::
+
+
+
+## 4. Savitzky-Golay Smoothing
+
+[Savitzky-Golay](https://en.wikipedia.org/wiki/Savitzky%E2%80%93Golay_filter)
+smoothing fits local polynomials in a sliding window.
+MALDIquant computes custom boundary coefficients for edge handling,
+while jDSP (our Java dependency) uses a different padding strategy.
+Interior values match exactly; edge values differ slightly.
+
+
+### Test vector from test_smoothingFilters-functions.R
+
+Scrambled 20-element vector with `halfWindowSize=2, polynomialOrder=3`
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-test-values
+  [8.0 1.0 7.0 6.0 3.0 13.0 5.0 2.0 19.0 11.0
+   15.0 18.0 9.0 10.0 20.0 12.0 17.0 14.0 16.0 4.0])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-r-expected
+  [7.64285714285716 2.42857142857143 4.85714285714286
+   5.14285714285714 6.94285714285714 8.37142857142857
+   5.68571428571428 7.14285714285714 11.9714285714286
+   15.2857142857143 14.8285714285714 15.1714285714286
+   10.9714285714286 12.2285714285714 15.0285714285714
+   16.4571428571429 14.0857142857143 16.7428571428571
+   14.1714285714286 4.45714285714283])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-clj-result
+  (vec (signal/savitzky-golay-smooth sg-test-values {:window-size 5 :polynomial-order 3})))
+```
+:::
+
+
+Interior values (indices 2–17) should match exactly
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-interior-diffs
+  (mapv (fn [i] {:index i
+                 :diff (Math/abs (- (nth sg-clj-result i) (nth sg-r-expected i)))})
+        (range 2 18)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(every? #(< (:diff %) 1e-10) sg-interior-diffs)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+Edge values (indices 0, 1, 18, 19) differ due to boundary handling
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-edge-diffs
+  (mapv (fn [i] {:index i
+                 :clj (nth sg-clj-result i)
+                 :r (nth sg-r-expected i)
+                 :diff (Math/abs (- (nth sg-clj-result i) (nth sg-r-expected i)))})
+        [0 1 18 19]))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table sg-edge-diffs)
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>index</th><th>clj</th><th>r</th><th>diff</th></tr></thead><tbody><tr><td>0</td><td>5.685714285714287</td><td>7.64285714285716</td><td>1.9571428571428733</td></tr><tr><td>1</td><td>4.42857142857143</td><td>2.42857142857143</td><td>1.9999999999999996</td></tr><tr><td>18</td><td>12.142857142857142</td><td>14.1714285714286</td><td>2.028571428571457</td></tr><tr><td>19</td><td>7.257142857142858</td><td>4.45714285714283</td><td>2.8000000000000282</td></tr></tbody></table>
+```
+
+:::
+
+
+
+### SG order-0 = moving average (MALDIquant's internal check)
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-ma-r-expected
+  (r->clj (r "MALDIquant:::.movingAverage(1:10, halfWindowSize=2)")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-ma-clj
+  (vec (signal/savitzky-golay-smooth (mapv double (range 1 11))
+                                     {:window-size 5 :polynomial-order 0})))
+```
+:::
+
+
+Interior match for SG order-0 vs moving average
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-ma-interior-match
+  (every? #(< (Math/abs %) 1e-10)
+          (map - (subvec sg-ma-clj 2 8) (subvec (vec sg-ma-r-expected) 2 8))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+sg-ma-interior-match
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## 5. Negative Clamping
+
+MALDIquant's `.transformIntensity` replaces negative values with zeros
+after any transformation (including smoothing). Our SG implementation
+must also clamp negatives.
+
+
+::: {.sourceClojure}
+```clojure
+(def clamp-test
+  (let [intensities [0.0 0.0 0.0 10.0 0.0 0.0 0.0]
+        smoothed (vec (signal/savitzky-golay-smooth intensities {:window-size 5 :polynomial-order 2}))]
+    {:all-non-negative? (every? #(>= % 0.0) smoothed)
+     :smoothed smoothed}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(:all-non-negative? clamp-test)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## 6. SNIP Baseline Removal
+
+The SNIP algorithm
+([Ryan et al. 1988](https://doi.org/10.1016/0168-583X(88)90063-8))
+iteratively clips peaks to estimate the baseline.
+`removeBaseline` subtracts the estimated baseline from the original.
+MALDIquant supports both decreasing (default) and increasing window order.
+
+
+### Test vector from test_removeBaseline-methods.R
+
+`intensity = rep(10:1, 2)`, `iterations=2`, `decreasing=TRUE`:
+Expected corrected = `c(rep(0, 10), 7.5, 5, 2.5, rep(0, 7))`
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-test-intensities
+  (mapv double (concat (range 10 0 -1) (range 10 0 -1))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-dec-result
+  (vec (signal/snip-baseline-removal snip-test-intensities {:iterations 2 :decreasing true})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-dec-expected
+  (vec (concat (repeat 10 0.0) [7.5 5.0 2.5] (repeat 7 0.0))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+snip-dec-result
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 7.5
+ 5.0
+ 2.5
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0]
+
+```
+:::
+
+
+
+### Increasing window order
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-inc-result
+  (vec (signal/snip-baseline-removal snip-test-intensities {:iterations 2 :decreasing false})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-inc-expected
+  [0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 5.0 5.0 2.5 0.0 0.0 0.0 0.0 0.0 0.0 0.0])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+snip-inc-result
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 5.0
+ 5.0
+ 2.5
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0
+ 0.0]
+
+```
+:::
+
+
+
+### With default iterations (100)
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-dec-100
+  (vec (signal/snip-baseline-removal snip-test-intensities {:iterations 100 :decreasing true})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-dec-100-expected
+  (r->clj (r "as.numeric(intensity(removeBaseline(createMassSpectrum(1:20, rep(10:1, 2)), iterations=100, decreasing=TRUE)))")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-dec-100-max-diff
+  (apply max (map #(Math/abs (- %1 %2)) snip-dec-100 snip-dec-100-expected)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+snip-dec-100-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.0
+
+```
+:::
+
+
+
+## 7. TIC Normalization
+
+MALDIquant normalizes using the
+[trapezoid rule](https://en.wikipedia.org/wiki/Trapezoidal_rule)
+for area calculation: `sum((left + right) / 2 * diff(mass))`.
+
+
+### Test vector from test_totalIonCurrent-methods.R
+
+`mass=1:10, intensity=1:10` → TIC = 49.5
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-masses (mapv double (range 1 11)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-intensities (mapv double (range 1 11)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-area
+  (reduce + (map (fn [i1 i2 m1 m2]
+                   (* (/ (+ i1 i2) 2.0) (- m2 m1)))
+                 tic-intensities (rest tic-intensities)
+                 tic-masses (rest tic-masses))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+tic-area
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+49.5
+
+```
+:::
+
+
+After TIC normalization, area should be 1.0
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-normalized
+  (vec (signal/tic-normalize tic-masses tic-intensities {:target-area 1.0})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-normalized-area
+  (reduce + (map (fn [i1 i2 m1 m2]
+                   (* (/ (+ i1 i2) 2.0) (- m2 m1)))
+                 tic-normalized (rest tic-normalized)
+                 tic-masses (rest tic-masses))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+tic-normalized-area
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.0
+
+```
+:::
+
+
+
+### Exact values match R's calibrateIntensity
+
+
+::: {.sourceClojure}
+```clojure
+(def r-tic-normalized
+  (r->clj (r "intensity(calibrateIntensity(createMassSpectrum(1:10, as.double(1:10)), method='TIC'))")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-max-diff
+  (apply max (map #(Math/abs (- %1 %2)) tic-normalized r-tic-normalized)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+tic-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2.7755575615628914E-17
+
+```
+:::
+
+
+
+## 8. Square Root Transformation
+
+MALDIquant applies `sqrt` then clamps negatives to zero.
+Since sqrt of non-negative values is always non-negative,
+this is effectively just `sqrt`.
+
+
+### Test vector from test_transformIntensity-methods.R
+
+`intensity = (1:10)^2` → `transformIntensity(method="sqrt")` → `1:10`
+
+
+::: {.sourceClojure}
+```clojure
+(def sqrt-result (vec (signal/sqrt-transform (mapv #(* % %) (range 1.0 11.0)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+sqrt-result
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0]
+
+```
+:::
+
+
+
+## 9. Full Pipeline vs R
+
+End-to-end pipeline comparison on MALDIquant's `fiedler2009subset`
+real MALDI-TOF data
+([Fiedler et al. 2009](https://doi.org/10.1186/1471-2105-10-S1-S33)).
+
+
+::: {.sourceClojure}
+```clojure
+(r "data('fiedler2009subset', package='MALDIquant')")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1] "fiedler2009subset"
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def real-masses (r->clj (r "mass(fiedler2009subset[[1]])")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def real-intensities (r->clj (r "intensity(fiedler2009subset[[1]])")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Metric" "Value"]
+  :row-vectors [["Data Points" (count real-masses)]
+                ["Mass Range" (str (first real-masses) " – " (last real-masses))]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Data Points</td><td>42388</td></tr><tr><td>Mass Range</td><td>1000.0150470845815 – 9999.734225176804</td></tr></tbody></table>
+```
+
+:::
+
+
+
+### R pipeline result
+
+
+::: {.sourceClojure}
+```clojure
+(def r-pipeline
+  (r->clj (r "intensity(calibrateIntensity(
+                removeBaseline(
+                  smoothIntensity(
+                    transformIntensity(fiedler2009subset[[1]], method='sqrt'),
+                    method='SavitzkyGolay',
+                    halfWindowSize=5),
+                  method='SNIP',
+                  iterations=25),
+                method='TIC'))")))
+```
+:::
+
+
+
+### Clojure pipeline result
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-pipeline
+  (let [processed (signal/preprocess-spectrum-data
+                   {:mass real-masses :intensity real-intensities}
+                   {:should-sqrt-transform true
+                    :smooth-window 11
+                    :smooth-polynomial 2
+                    :baseline-iterations 25
+                    :baseline-repetitions 1
+                    :should-tic-normalize true
+                    :tic-target 1.0})]
+    (vec (:intensity processed))))
+```
+:::
+
+
+
+### Comparison
+
+Edge handling differences in SG smoothing cause small deviations.
+With thousands of data points, these are proportionally tiny.
+
+
+::: {.sourceClojure}
+```clojure
+(def pipeline-max-diff
+  (apply max (map #(Math/abs %) (map - clj-pipeline r-pipeline))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+pipeline-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+4.607880556342297E-6
+
+```
+:::
+
+
+
+## Summary
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Function" "Status" "Notes"]
+  :row-vectors [["Local Maxima" "exact match" "All test vectors pass"]
+                ["MAD Noise" "exact match" "Fixed: uses R-compatible median"]
+                ["Peak Detection" "exact match" "Fixed: noise=0 threshold logic"]
+                ["Savitzky-Golay" "interior match" "Edge handling differs (jDSP vs custom coefficients)"]
+                ["Negative Clamping" "correct" "Smoothed values clamped to 0.0"]
+                ["SNIP Baseline" "exact match" "Both decreasing and increasing orders"]
+                ["TIC Normalization" "exact match" "Trapezoid area calculation"]
+                ["Sqrt Transform" "exact match" "Trivial"]
+                ["Full Pipeline" "< 1e-5" "Edge effects only, real data"]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Function</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>Local Maxima</td><td>exact match</td><td>All test vectors pass</td></tr><tr><td>MAD Noise</td><td>exact match</td><td>Fixed: uses R-compatible median</td></tr><tr><td>Peak Detection</td><td>exact match</td><td>Fixed: noise=0 threshold logic</td></tr><tr><td>Savitzky-Golay</td><td>interior match</td><td>Edge handling differs (jDSP vs custom coefficients)</td></tr><tr><td>Negative Clamping</td><td>correct</td><td>Smoothed values clamped to 0.0</td></tr><tr><td>SNIP Baseline</td><td>exact match</td><td>Both decreasing and increasing orders</td></tr><tr><td>TIC Normalization</td><td>exact match</td><td>Trapezoid area calculation</td></tr><tr><td>Sqrt Transform</td><td>exact match</td><td>Trivial</td></tr><tr><td>Full Pipeline</td><td>< 1e-5</td><td>Edge effects only, real data</td></tr></tbody></table>
+```
+
+:::
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/ripple_book/maldiquant_test_vectors.clj">notebooks/ripple_book/maldiquant_test_vectors.clj</a></small></small></pre></div>
+```

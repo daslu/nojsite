@@ -1,0 +1,454 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+    toc-expand: 3
+    number-depth: 1
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Quickstart
+
+A minimal introduction to Ripple — just enough code to preprocess a
+MALDI-TOF spectrum, analyze a cardiovascular signal, and compute breathing
+rate from a respiratory signal. For the math and intuition behind each
+algorithm, see:
+
+
+- [MALDI Algorithms Explained](maldi_algorithms_explained.html)
+- [Cardio Algorithms Explained](cardio_algorithms_explained.html)
+- [RSP Algorithms Explained](rsp_algorithms_explained.html)
+
+
+::: {.sourceClojure}
+```clojure
+(ns ripple-book.quickstart
+  (:require
+   ;; Main MALDI processing API:
+   [scicloj.ripple.maldi :as maldi]
+   ;; Main cardio processing API
+   [scicloj.ripple.cardio :as cardio]
+   ;; Main respiratory processing API:
+   [scicloj.ripple.rsp :as rsp]
+   ;; Table processing (https://scicloj.github.io/tablecloth/):
+   [tablecloth.api :as tc]
+   ;; Annotating kinds of visualizations (https://scicloj.github.io/kindly-noted/):
+   [scicloj.kindly.v4.kind :as kind]))
+```
+:::
+
+
+
+## MALDI-TOF Preprocessing
+
+A [MALDI-TOF](https://en.wikipedia.org/wiki/Matrix-assisted_laser_desorption/ionization) mass spectrum is a sequence of (mass, intensity) pairs.
+Ripple preprocesses it in one call: square root transform, smoothing,
+baseline removal, and normalization.
+
+Create a synthetic spectrum with a baseline and two peaks:
+
+
+::: {.sourceClojure}
+```clojure
+(def masses (vec (range 2000.0 4000.0 1.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def raw-intensities
+  (mapv (fn [m]
+          (max 0.0
+               (+ (* 500 (Math/exp (- (/ (- m 2000) 400.0))))
+                  (* 800.0 (Math/exp (- (/ (Math/pow (- m 2500) 2) 200.0))))
+                  (* 400.0 (Math/exp (- (/ (Math/pow (- m 3200) 2) 200.0))))
+                  (* 10.0 (Math/sin (* m 0.5))))))
+        masses))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def spectrum (tc/dataset {:mass masses :intensity raw-intensities}))
+```
+:::
+
+
+
+### Preprocess
+
+
+::: {.sourceClojure}
+```clojure
+(def preprocessed
+  (maldi/preprocess-spectrum-data
+   spectrum
+   {:should-sqrt-transform true
+    :smooth-window 11
+    :smooth-polynomial 2
+    :baseline-iterations 25
+    :should-tic-normalize true
+    :tic-target 1.0}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(tc/row-count preprocessed)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+2000
+
+```
+:::
+
+
+
+### Detect peaks
+
+
+::: {.sourceClojure}
+```clojure
+(def peaks
+  (maldi/detect-peaks (:intensity preprocessed)
+                      {:half-window-size 20 :snr 2}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(count peaks)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+12
+
+```
+:::
+
+
+
+### Bin for machine learning
+
+
+::: {.sourceClojure}
+```clojure
+(def binned
+  (maldi/bin-spectrum preprocessed {:range [2000 4000] :step 3}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(count binned)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+666
+
+```
+:::
+
+
+---
+
+
+## Cardiovascular Signal Processing
+
+Ripple processes [ECG](https://en.wikipedia.org/wiki/Electrocardiography) and [PPG](https://en.wikipedia.org/wiki/Photoplethysmography) signals: filtering, peak detection,
+RR interval extraction, and [heart rate variability](https://en.wikipedia.org/wiki/Heart_rate_variability) (HRV) analysis.
+
+Generate a synthetic ECG signal using the [ECGSYN](https://doi.org/10.1109/TBME.2003.808805) model
+([McSharry et al. 2003](https://doi.org/10.1109/TBME.2003.808805)) -- 10 seconds, 500 Hz, 72 BPM:
+
+
+::: {.sourceClojure}
+```clojure
+(def sampling-rate 500.0)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def ecg-raw
+  (cardio/synthetic-ecg {:sampling-rate sampling-rate
+                         :duration 10.0
+                         :heart-rate 72.0
+                         :seed 42}))
+```
+:::
+
+
+
+### Clean, detect peaks, compute HRV
+
+
+::: {.sourceClojure}
+```clojure
+(def ecg-cleaned
+  (cardio/ecg-clean ecg-raw sampling-rate
+                    {:method :neurokit :powerline 50}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-peaks
+  (cardio/ecg-findpeaks ecg-cleaned sampling-rate
+                        {:method :neurokit}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(count r-peaks)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+13
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def rr-intervals
+  (cardio/peaks->rr-intervals r-peaks sampling-rate))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def hrv (cardio/hrv-time rr-intervals))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(:mean-hr hrv)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+72.68361497655847
+
+```
+:::
+
+
+The HRV result is a map of time-domain indices:
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Index" "Value"]
+  :row-vectors [["Mean NN (ms)" (format "%.1f" (:mean-nn hrv))]
+                ["SDNN (ms)" (format "%.2f" (:sdnn hrv))]
+                ["RMSSD (ms)" (format "%.2f" (:rmssd hrv))]
+                ["Mean HR (BPM)" (format "%.1f" (:mean-hr hrv))]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Index</th><th>Value</th></tr></thead><tbody><tr><td>Mean NN (ms)</td><td>826.5</td></tr><tr><td>SDNN (ms)</td><td>28.92</td></tr><tr><td>RMSSD (ms)</td><td>34.38</td></tr><tr><td>Mean HR (BPM)</td><td>72.7</td></tr></tbody></table>
+```
+
+:::
+
+
+---
+
+
+## Respiratory Signal Processing
+
+Ripple processes [respiratory](https://en.wikipedia.org/wiki/Respiratory_system)
+signals: filtering, peak/trough detection, breathing rate, and
+[respiratory rate variability](https://doi.org/10.1016/j.resp.2014.09.006) (RRV) analysis.
+
+Generate a synthetic respiratory signal — 30 seconds, 100 Hz, 15 breaths/min:
+
+
+::: {.sourceClojure}
+```clojure
+(def rsp-rate 100.0)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def rsp-raw
+  (rsp/synthetic-rsp {:sampling-rate rsp-rate
+                      :duration 30.0
+                      :respiratory-rate 15.0
+                      :noise 0.01
+                      :seed 42}))
+```
+:::
+
+
+
+### Clean, detect peaks, compute breathing rate
+
+
+::: {.sourceClojure}
+```clojure
+(def rsp-cleaned
+  (rsp/rsp-clean rsp-raw rsp-rate
+                 {:method :khodadad2018}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def rsp-peaks
+  (rsp/rsp-findpeaks rsp-cleaned rsp-rate {}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(count (:troughs rsp-peaks))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+7
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def bb-intervals
+  (rsp/peaks->bb-intervals (:troughs rsp-peaks) rsp-rate))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def rrv (rsp/rrv-time bb-intervals))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(:mean-br rrv)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+14.956982989293325
+
+```
+:::
+
+
+The RRV result is a map of time-domain indices:
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Index" "Value"]
+  :row-vectors [["Mean BB (ms)" (format "%.1f" (:mean-bb rrv))]
+                ["SDBB (ms)" (format "%.2f" (:sdbb rrv))]
+                ["RMSSD (ms)" (format "%.2f" (:rmssd rrv))]
+                ["Mean BR (BPM)" (format "%.1f" (:mean-br rrv))]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Index</th><th>Value</th></tr></thead><tbody><tr><td>Mean BB (ms)</td><td>4011.7</td></tr><tr><td>SDBB (ms)</td><td>27.87</td></tr><tr><td>RMSSD (ms)</td><td>41.23</td></tr><tr><td>Mean BR (BPM)</td><td>15.0</td></tr></tbody></table>
+```
+
+:::
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/ripple_book/quickstart.clj">notebooks/ripple_book/quickstart.clj</a></small></small></pre></div>
+```

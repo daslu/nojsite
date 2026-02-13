@@ -1,0 +1,1247 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+fontsize: 0.9em
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+
+# Dataflow Model Walkthrough 🌊
+
+Tableplot's dataflow system creates templates with automatic dependency resolution and caching. This system is inspired by the work of Jon Anthony (jsa-aerial), author of [Hanami](http://github.com/jsa-aerial/hanami), building on Hanami's template substitution while adding explicit dependency management.
+
+Hanami drew from [lambda calculus](https://en.wikipedia.org/wiki/Lambda_calculus) ideas. This dataflow model applies similar minimalistic principles to parameterized data transformations.
+
+This walkthrough explores three namespaces: `xform` for template transformation, `dag` for dependency management, and `cache` for memoization.
+
+
+## Setup
+
+
+::: {.sourceClojure}
+```clojure
+(ns tableplot-book.dataflow-walkthrough
+  (:require [scicloj.tableplot.v1.xform :as xform]
+            [scicloj.tableplot.v1.dag :as dag]
+            [scicloj.tableplot.v1.cache :as cache]
+            [aerial.hanami.templates :as ht]
+            [aerial.hanami.common :as hc]
+            [scicloj.kindly.v4.kind :as kind]
+            [tablecloth.api :as tc]))
+```
+:::
+
+
+
+## Template Transformation with `xform`
+
+Template transformation is [term rewriting](https://en.wikipedia.org/wiki/Rewriting) - we substitute terms until reaching a [fixpoint](https://en.wikipedia.org/wiki/Fixed_point_(mathematics)) (a value that cannot be reduced further).
+
+
+### Six Rules
+
+Given a term `T` and an environment `E` (a map from keys to values):
+
+**Rule 1: Lookup** - If `T` is a key in `E`, replace with `E[T]` and recurse.
+
+**Rule 2: Identity** - If `T` is a key not in `E`, it's a fixpoint.
+
+**Rule 3: Function Application** - If `T` is a function, apply it to `E` and recurse.
+
+**Rule 4: Collection Recursion** - If `T` is a map or vector, recurse on elements.
+
+**Rule 5: Template Defaults** - Templates extend the environment via `:aerial.hanami.templates/defaults`.
+
+**Rule 6: Value** - Non-collection, non-key values (numbers, strings, datasets) pass through.
+
+**Nil Removal** - If a value resolves to `nil`, it is removed from the result (equivalent to `hc/RMV`).
+
+
+### Examples
+
+**Lookup and Identity**
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:a :B
+  :c :D}
+ {:B :C
+  :C 10
+  :D 20})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:a 10, :c 20}
+
+```
+:::
+
+
+Here `:a` → `:B` → `:C` → `10` (stops when 10 isn't in the map).
+
+**Multi-step Substitution**
+
+Even strings and numbers can act as keys:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:title :Title}
+ {:Title "MyTitle"
+  "MyTitle" "Resolved!"})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:title "Resolved!"}
+
+```
+:::
+
+
+**Fixpoint Detection**
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:self-ref :X
+  :not-found :Y}
+ {:X :X ;; maps to itself → fixpoint
+  :Y :Missing})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:self-ref :X, :not-found :Missing}
+
+```
+:::
+
+
+:Missing not in map → fixpoint
+
+**Dataset Pass-Through**
+
+Datasets pass through unchanged:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:data :Data
+  :nested {:deep {:data :Data}}}
+ {:Data (tc/dataset {:x [1 2 3] :y [4 5 6]})})
+```
+:::
+
+
+
+```{=html}
+<div><p>{</p><div class="clay-map" style="margin-left:10%;width:110%;"><table><tr><td valign="top"><div><pre><code class="sourceCode language-clojure printed-clojure">:data
+</code></pre></div></td><td><div style="margin-left:10px;"><div class="clay-dataset"><p>_unnamed [3 2]:</p><table class="table"><thead><tr><th style="text-align:right;">:x</th><th style="text-align:right;">:y</th></tr></thead><tbody><tr><td style="text-align:right;">1</td><td style="text-align:right;">4</td></tr><tr><td style="text-align:right;">2</td><td style="text-align:right;">5</td></tr><tr><td style="text-align:right;">3</td><td style="text-align:right;">6</td></tr></tbody></table></div></div></td></tr></table><table><tr><td valign="top"><div><pre><code class="sourceCode language-clojure printed-clojure">:nested
+</code></pre></div></td><td><div style="margin-left:10px;"><div><p>{</p><div class="clay-map" style="margin-left:10%;width:110%;"><table><tr><td valign="top"><div><pre><code class="sourceCode language-clojure printed-clojure">:deep
+</code></pre></div></td><td><div style="margin-left:10px;"><div><p>{</p><div class="clay-map" style="margin-left:10%;width:110%;"><table><tr><td valign="top"><div><pre><code class="sourceCode language-clojure printed-clojure">:data
+</code></pre></div></td><td><div style="margin-left:10px;"><div class="clay-dataset"><p>_unnamed [3 2]:</p><table class="table"><thead><tr><th style="text-align:right;">:x</th><th style="text-align:right;">:y</th></tr></thead><tbody><tr><td style="text-align:right;">1</td><td style="text-align:right;">4</td></tr><tr><td style="text-align:right;">2</td><td style="text-align:right;">5</td></tr><tr><td style="text-align:right;">3</td><td style="text-align:right;">6</td></tr></tbody></table></div></div></td></tr></table></div><p>}</p></div></div></td></tr></table></div><p>}</p></div></div></td></tr></table></div><p>}</p></div>
+```
+
+
+**Function Application**
+
+Functions receive the entire environment:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:greeting :Greeting}
+ {:Name "Alice"
+  :Greeting (fn [{:keys [Name]}]
+              (str "Hello, " Name "!"))})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:greeting "Hello, Alice!"}
+
+```
+:::
+
+
+**Template Defaults**
+
+Templates extend the environment:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:message :Message
+  :aerial.hanami.templates/defaults {:Name "World"
+                 :Message (fn [{:keys [Name]}]
+                            (str "Hello, " Name "!"))}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:message "Hello, World!"}
+
+```
+:::
+
+
+To override defaults, use key-value pairs:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:message :Message
+  :aerial.hanami.templates/defaults {:Name "World"
+                 :Message (fn [{:keys [Name]}]
+                            (str "Hello, " Name "!"))}}
+ :Name "Clojure")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:message "Hello, Clojure!"}
+
+```
+:::
+
+
+
+### Nested Defaults
+
+Defaults can appear at any level:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:title :Title
+  :section {:heading :Heading
+            :aerial.hanami.templates/defaults {:Heading "Default Heading"}}
+  :aerial.hanami.templates/defaults {:Title "Default Title"}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:title "Default Title", :section {:heading "Default Heading"}}
+
+```
+:::
+
+
+Inner environments access outer bindings:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:outer {:inner :InnerValue
+          :aerial.hanami.templates/defaults {:InnerValue (fn [{:keys [OuterValue]}]
+                                       (str "Inner uses: " OuterValue))}}
+  :aerial.hanami.templates/defaults {:OuterValue "Parent Value"}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:outer {:inner "Inner uses: Parent Value"}}
+
+```
+:::
+
+
+User substitutions override nested defaults:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:section {:heading :Heading
+            :aerial.hanami.templates/defaults {:Heading "Default Heading"}}}
+ :Heading "User Heading")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:section {:heading "User Heading"}}
+
+```
+:::
+
+
+Nested defaults work with `dag/fn-with-deps`:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:config {:database {:url :DbUrl
+                      :pool-size :PoolSize}
+           :aerial.hanami.templates/defaults {:DbHost "localhost"
+                          :DbPort 5432
+                          :DbName "mydb"
+                          :DbUrl (dag/fn-with-deps nil [DbHost DbPort DbName]
+                                                   (str "postgresql://" DbHost ":" DbPort "/" DbName))
+                          :PoolSize (dag/fn-with-deps nil [Environment]
+                                                      (if (= Environment "prod") 50 10))}}
+  :aerial.hanami.templates/defaults {:Environment "prod"}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:config
+ {:database {:url "postgresql://localhost:5432/mydb", :pool-size 50}}}
+
+```
+:::
+
+
+**Recursive Transformation**
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:user {:name :UserName
+         :age :UserAge}
+  :items [{:x :X} {:y :Y}]}
+ {:UserName "Bob"
+  :UserAge 30
+  :X 10
+  :Y 20})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:user {:name "Bob", :age 30}, :items [{:x 10} {:y 20}]}
+
+```
+:::
+
+
+
+### Removing Empty Structure
+
+Empty collections are removed recursively. When a collection becomes empty, its parent may also become empty:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:outer {:middle {:inner []}}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{}
+
+```
+:::
+
+
+The `hc/RMV` value marks parameters as optional:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:title :Title
+  :subtitle :Subtitle
+  :footer :Footer}
+ {:Title "My Chart"
+  :Subtitle hc/RMV
+  :Footer hc/RMV})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:title "My Chart"}
+
+```
+:::
+
+
+`nil` values are also removed:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:title :Title
+  :subtitle :Subtitle
+  :footer :Footer}
+ {:Title "My Chart"
+  :Subtitle nil
+  :Footer nil})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:title "My Chart"}
+
+```
+:::
+
+
+Here's a realistic visualization template with many optional parameters:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:plot {:data :Data
+         :layout {:title {:text :Title
+                          :font {:size :TitleSize
+                                 :family :TitleFamily
+                                 :color :TitleColor}
+                          :x :TitleX
+                          :y :TitleY}
+                  :xaxis {:title :XAxisTitle
+                          :showgrid :ShowXGrid
+                          :gridcolor :XGridColor
+                          :gridwidth :XGridWidth}
+                  :yaxis {:title :YAxisTitle
+                          :showgrid :ShowYGrid
+                          :gridcolor :YGridColor
+                          :gridwidth :YGridWidth}
+                  :annotations :Annotations
+                  :shapes :Shapes
+                  :images :Images}}
+  :aerial.hanami.templates/defaults {:TitleSize hc/RMV
+                 :TitleFamily hc/RMV
+                 :TitleColor hc/RMV
+                 :TitleX hc/RMV
+                 :TitleY hc/RMV
+                 :XAxisTitle hc/RMV
+                 :ShowXGrid hc/RMV
+                 :XGridColor hc/RMV
+                 :XGridWidth hc/RMV
+                 :YAxisTitle hc/RMV
+                 :ShowYGrid hc/RMV
+                 :YGridColor hc/RMV
+                 :YGridWidth hc/RMV
+                 :Annotations hc/RMV
+                 :Shapes hc/RMV
+                 :Images hc/RMV}}
+ :Data [{:x [1 2 3] :y [4 5 6] :type "scatter"}]
+ :Title "Simple Chart")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:plot
+ {:data [{:x [1 2 3], :y [4 5 6], :type "scatter"}],
+  :layout {:title {:text "Simple Chart"}}}}
+
+```
+:::
+
+
+The 17-parameter template produces lean output with just data and title. Empty maps (`:font`, `:xaxis`, `:yaxis`) are removed.
+
+Tableplot layer functions offer dozens of optional parameters. Default everything to `hc/RMV`, and users get clean output without specifying irrelevant details.
+
+Functions can return `hc/RMV` to conditionally include values:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:title :Title
+  :subtitle :Subtitle
+  :aerial.hanami.templates/defaults {:ShowSubtitle true
+                 :Title "My Chart"
+                 :Subtitle (fn [{:keys [ShowSubtitle]}]
+                             (if ShowSubtitle "A subtitle" hc/RMV))}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:title "My Chart", :subtitle "A subtitle"}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:title :Title
+  :subtitle :Subtitle
+  :aerial.hanami.templates/defaults {:ShowSubtitle true
+                 :Title "My Chart"
+                 :Subtitle (fn [{:keys [ShowSubtitle]}]
+                             (if ShowSubtitle "A subtitle" hc/RMV))}}
+ :ShowSubtitle false)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:title "My Chart"}
+
+```
+:::
+
+
+
+## Dependencies with `dag`
+
+Functions can receive the entire environment, but that makes dependencies invisible. The `dag` namespace lets functions declare what they need.
+
+**Rule 7: Declared Dependencies** - resolve dependencies before applying function body.
+
+The `fn-with-deps` macro declares dependencies:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:b :B
+  :c :C
+  :aerial.hanami.templates/defaults
+  {:A 10
+   :B (dag/fn-with-deps "B depends on A"
+                        [A]
+                        (* A 2))
+   :C (dag/fn-with-deps "C depends on B"
+                        [B]
+                        (+ B 5))}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:b 20, :c 25}
+
+```
+:::
+
+
+The system computes in order: `:C` needs `:B`, which needs `:A`. So A=10, then B=20, then C=25.
+
+When multiple values need the same dependency:
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:result :E
+  :aerial.hanami.templates/defaults
+  {:A 5
+   :B (dag/fn-with-deps nil [A] (* A 2))
+   :C (dag/fn-with-deps nil [A] (+ A 3))
+   :D (dag/fn-with-deps nil [B C] (+ B C))
+   :E (dag/fn-with-deps nil [D] (* D 10))}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:result 180}
+
+```
+:::
+
+
+Both B and C need A. The system computes A once, then B and C, then D, then E. The system doesn't detect cycles - if A needs B and B needs A, you'll get `StackOverflowError`.
+
+For reusable functions:
+
+
+::: {.sourceClojure}
+```clojure
+(dag/defn-with-deps area->radius
+  "Compute radius from area"
+  [Area]
+  (Math/sqrt (/ Area Math/PI)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'tableplot-book.dataflow-walkthrough/area->radius
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(dag/defn-with-deps radius->circumference
+  "Compute circumference from radius"
+  [Radius]
+  (* 2 Math/PI Radius))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+#'tableplot-book.dataflow-walkthrough/radius->circumference
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:circumference :Circumference
+  :aerial.hanami.templates/defaults
+  {:Area 100
+   :Radius area->radius
+   :Circumference radius->circumference}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:circumference 35.449077018110316}
+
+```
+:::
+
+
+Functions carry dependencies in metadata:
+
+
+::: {.sourceClojure}
+```clojure
+(:scicloj.tableplot.v1.dag/dep-ks (meta area->radius))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[:Area]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(:scicloj.tableplot.v1.dag/dep-ks (meta radius->circumference))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[:Radius]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def complex-fn
+  (dag/fn-with-deps "Complex computation"
+                    [A B C]
+                    (+ A B C)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(:scicloj.tableplot.v1.dag/dep-ks (meta complex-fn))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[:A :B :C]
+
+```
+:::
+
+
+
+## Caching with `cache`
+
+The `cache` namespace [memoizes](https://en.wikipedia.org/wiki/Memoization) dependency resolution. If both B and C need A, A is computed once.
+
+
+::: {.sourceClojure}
+```clojure
+(let [call-count (atom 0)
+      expensive-fn (fn [{:keys [X]}]
+                     (swap! call-count inc)
+                     (println "Computing...")
+                     (* X X))]
+  (cache/with-clean-cache
+    (do
+      (dotimes [_ 3]
+        (dag/cached-xform-k :Y {:X 5, :Y expensive-fn}))
+      @call-count)))
+```
+:::
+
+
+
+::: {.callout-note}
+## OUT
+```
+Computing...
+
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1
+
+```
+:::
+
+
+The expensive function ran once despite three lookups. `with-clean-cache` clears the cache before and after. Dependencies are cached automatically:
+
+
+::: {.sourceClojure}
+```clojure
+(def computation-log (atom []))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(reset! computation-log [])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(cache/with-clean-cache
+  (do
+    (xform/xform
+     {:result :C
+      :aerial.hanami.templates/defaults
+      {:A (fn [_]
+            (swap! computation-log conj :computing-A)
+            10)
+       :B (dag/fn-with-deps nil [A]
+                            (swap! computation-log conj :computing-B)
+                            (* A 2))
+       :C (dag/fn-with-deps nil [A B]
+                            (swap! computation-log conj :computing-C)
+                            (+ A B))}})
+    @computation-log))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[:computing-A :computing-B :computing-C]
+
+```
+:::
+
+
+`:A` is needed by both `:B` and `:C`, but computed only once. More explicitly:
+
+
+::: {.sourceClojure}
+```clojure
+(def detailed-log (atom []))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(reset! detailed-log [])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[]
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(cache/with-clean-cache
+  (do
+    (xform/xform
+     {:final :D
+      :aerial.hanami.templates/defaults
+      {:A (fn [_]
+            (swap! detailed-log conj [:computing :A])
+            100)
+       :B (dag/fn-with-deps nil [A]
+                            (swap! detailed-log conj [:computing :B :with-A A])
+                            (* A 2))
+       :C (dag/fn-with-deps nil [A]
+                            (swap! detailed-log conj [:computing :C :with-A A])
+                            (+ A 50))
+       :D (dag/fn-with-deps nil [B C]
+                            (swap! detailed-log conj [:computing :D :with-B B :with-C C])
+                            (+ B C))}})
+    @detailed-log))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[[:computing :A]
+ [:computing :B :with-A 100]
+ [:computing :C :with-A 100]
+ [:computing :D :with-B 200 :with-C 150]]
+
+```
+:::
+
+
+A computed once, B and C both receive 100, D receives 200 and 150.
+
+The cache key includes the key name and substitution map, so different contexts get separate caches:
+
+
+::: {.sourceClojure}
+```clojure
+(cache/with-clean-cache
+  [(dag/cached-xform-k :Result {:X 5, :Result (fn [{:keys [X]}] (* X X))})
+   (dag/cached-xform-k :Result {:X 7, :Result (fn [{:keys [X]}] (* X X))})])
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[25 49]
+
+```
+:::
+
+
+
+## Examples
+
+
+### Data Visualization Pipeline
+
+
+::: {.sourceClojure}
+```clojure
+(def viz-pipeline
+  {:visualization
+   {:data :ProcessedData
+    :layout {:title {:text :ChartTitle
+                     :font {:size :TitleFontSize
+                            :color :TitleColor}}
+             :xaxis {:title :XAxisLabel
+                     :gridcolor :GridColor}
+             :yaxis {:title :YAxisLabel
+                     :gridcolor :GridColor}}
+    :aerial.hanami.templates/defaults
+    {:RawData (tc/dataset {:x [1 2 3 4 5]
+                           :y [10 15 13 17 20]})
+     :FilteredData (dag/fn-with-deps
+                    "Filter data based on threshold"
+                    [RawData MinValue]
+                    (tc/select-rows RawData #(> (:y %) MinValue)))
+     :ProcessedData (dag/fn-with-deps
+                     "Transform filtered data"
+                     [FilteredData ScaleFactor]
+                     (tc/map-columns FilteredData :y [:y] #(* % ScaleFactor)))
+     :XAxisLabel (dag/fn-with-deps nil [RawData]
+                                   (str "X Values (n=" (tc/row-count RawData) ")"))
+     :YAxisLabel (dag/fn-with-deps nil [ScaleFactor]
+                                   (str "Y Values (scaled ×" ScaleFactor ")"))
+     :ChartTitle (dag/fn-with-deps nil [MinValue ScaleFactor]
+                                   (str "Filtered & Scaled Data (threshold=" MinValue ", scale=" ScaleFactor ")"))
+     :TitleFontSize (dag/fn-with-deps nil [Environment]
+                                      (if (= Environment "presentation") 24 16))
+     :TitleColor (dag/fn-with-deps nil [Environment]
+                                   (if (= Environment "dark-mode") "#ffffff" "#000000"))
+     :GridColor (dag/fn-with-deps nil [Environment]
+                                  (if (= Environment "dark-mode") "#444444" hc/RMV))
+     :MinValue 12
+     :ScaleFactor 2
+     :Environment "standard"}}
+   :aerial.hanami.templates/defaults {:TitleFontSize hc/RMV
+                  :TitleColor hc/RMV
+                  :GridColor hc/RMV}})
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+^:kind/pprint
+(cache/with-clean-cache
+  (xform/xform viz-pipeline))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:visualization {:data _unnamed [4 2]:
+
+| :x | :y |
+|---:|---:|
+|  2 | 30 |
+|  3 | 26 |
+|  4 | 34 |
+|  5 | 40 |
+,
+                 :layout
+                 {:title
+                  {:text
+                   "Filtered & Scaled Data (threshold=12, scale=2)",
+                   :font {:size 16, :color "#000000"}},
+                  :xaxis {:title "X Values (n=5)"},
+                  :yaxis {:title "Y Values (scaled ×2)"}}}}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+^:kind/pprint
+(cache/with-clean-cache
+  (xform/xform viz-pipeline
+               :Environment "presentation"
+               :MinValue 14))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:visualization {:data _unnamed [3 2]:
+
+| :x | :y |
+|---:|---:|
+|  2 | 30 |
+|  4 | 34 |
+|  5 | 40 |
+,
+                 :layout
+                 {:title
+                  {:text
+                   "Filtered & Scaled Data (threshold=14, scale=2)",
+                   :font {:size 24, :color "#000000"}},
+                  :xaxis {:title "X Values (n=5)"},
+                  :yaxis {:title "Y Values (scaled ×2)"}}}}
+
+```
+:::
+
+
+
+### Configuration System
+
+
+::: {.sourceClojure}
+```clojure
+(def app-config
+  {:Environment "production"
+   :DatabaseHost "db.example.com"
+   :DatabasePort 5432
+   :DatabaseName "myapp"
+   :DatabaseURL (dag/fn-with-deps
+                 "Build database connection string"
+                 [DatabaseHost DatabasePort DatabaseName]
+                 (format "postgresql://%s:%d/%s"
+                         DatabaseHost DatabasePort DatabaseName))
+   :LogLevel (dag/fn-with-deps
+              "Set log level based on environment"
+              [Environment]
+              (if (= Environment "production") "WARN" "DEBUG"))
+   :MaxConnections (dag/fn-with-deps
+                    "Set connection pool size based on environment"
+                    [Environment]
+                    (if (= Environment "production") 50 10))})
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:db-url :DatabaseURL
+  :log-level :LogLevel
+  :max-conn :MaxConnections}
+ app-config)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:db-url "postgresql://db.example.com:5432/myapp",
+ :log-level "WARN",
+ :max-conn 50}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:db-url :DatabaseURL
+  :log-level :LogLevel
+  :max-conn :MaxConnections}
+ (assoc app-config :Environment "development"))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:db-url "postgresql://db.example.com:5432/myapp",
+ :log-level "DEBUG",
+ :max-conn 10}
+
+```
+:::
+
+
+
+### Lazy Evaluation
+
+
+::: {.sourceClojure}
+```clojure
+(def lazy-counter (atom 0))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(reset! lazy-counter 0)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(xform/xform
+ {:needed :A
+  :aerial.hanami.templates/defaults
+  {:A (fn [_]
+        (swap! lazy-counter inc)
+        "value-a")
+   :B (fn [_]
+        (swap! lazy-counter inc)
+        "value-b")}})
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:needed "value-a"}
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(deref lazy-counter)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1
+
+```
+:::
+
+
+Only `:A` computed despite `:B` being in the environment.
+
+
+### Tableplot Layers
+
+
+::: {.sourceClojure}
+```clojure
+(defn simplified-layer-point [dataset options]
+  {:aerial.hanami.templates/defaults (merge {:=dataset dataset
+                         :=mark :point
+                         :=x-data (dag/fn-with-deps nil [=dataset =x]
+                                                    (get =dataset =x))
+                         :=y-data (dag/fn-with-deps nil [=dataset =y]
+                                                    (get =dataset =y))
+                         :=trace (dag/fn-with-deps nil [=x-data =y-data =mark]
+                                                   {:type (name =mark)
+                                                    :x =x-data
+                                                    :y =y-data})}
+                        options)
+   :kindly/f #(xform/xform %)})
+```
+:::
+
+
+
+## Summary
+
+Six rewriting rules plus declared dependencies create a system for parameterized data transformations. This work builds on Jon Anthony's Hanami, which showed how term rewriting could parameterize data structures. Tableplot adds explicit dependency declaration and caching.
+
+For more information:
+
+- [Hanami documentation](https://github.com/jsa-aerial/hanami) - The template system that inspired `xform`
+- [Plotly walkthrough](tableplot_book.plotly_walkthrough.html) - See the dataflow system in action
+- [Plotly reference](tableplot_book.plotly_reference.html) - Comprehensive examples
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/tableplot/blob/main/notebooks/tableplot_book/dataflow_walkthrough.clj">notebooks/tableplot_book/dataflow_walkthrough.clj</a></small></small></pre></div>
+```

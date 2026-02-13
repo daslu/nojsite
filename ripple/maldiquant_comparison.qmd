@@ -1,0 +1,2717 @@
+---
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    theme: [cosmo, notebooks/custom.scss]
+    toc-expand: 3
+    number-depth: 1
+
+---
+<style></style><style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style><style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script><script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.20.0/plotly.min.js" type="text/javascript"></script>
+
+::: {.sourceClojure}
+```clojure
+(ns ripple-book.maldiquant-comparison
+  (:require
+   ;; Ripple MALDI public API:
+   [scicloj.ripple.maldi :as maldi]
+   ;; Ripple MALDI signal processing internals:
+   [scicloj.ripple.maldi.impl.signal :as signal]
+   ;; Table processing (https://scicloj.github.io/tablecloth/):
+   [tablecloth.api :as tc]
+   ;; Interactive plotting via Plotly (https://scicloj.github.io/tableplot/):
+   [scicloj.tableplot.v1.plotly :as plotly]
+   ;; R interop (https://github.com/scicloj/clojisr):
+   [clojisr.v1.r :as r :refer [r r->clj clj->r]]
+   ;; Annotating kinds of visualizations (https://scicloj.github.io/kindly-noted/):
+   [scicloj.kindly.v4.kind :as kind]))
+```
+:::
+
+
+
+# MALDIquant Comparison
+
+[MALDIquant](https://cran.r-project.org/package=MALDIquant) is the
+reference R package for MALDI-TOF mass spectrometry preprocessing
+([Gibb & Strimmer, 2012](https://doi.org/10.1093/bioinformatics/bts447);
+[tutorial](https://arxiv.org/abs/1607.03180)).
+It is widely used in proteomics research and serves as our ground truth
+for validating Ripple's pure-JVM implementations.
+
+This notebook calls both R (via [clojisr](https://github.com/scicloj/clojisr))
+and Clojure side-by-side on the same inputs, comparing results at each
+pipeline stage.
+
+
+## Setup
+
+Load MALDIquant in R
+
+
+::: {.sourceClojure}
+```clojure
+(r "library(MALDIquant)")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1] "MALDIquant" "Rserve"     "stats"      "graphics"   "grDevices" 
+[6] "utils"      "datasets"   "methods"    "base"      
+
+
+```
+:::
+
+
+
+## Test Data
+
+We'll use a simple synthetic spectrum with known peaks.
+
+
+::: {.sourceClojure}
+```clojure
+(def test-intensities
+  [0.1 0.2 0.5 1.0 0.5 0.2 0.1 0.15 0.3 0.8 1.5 0.7 0.2])
+```
+:::
+
+
+
+### Test Spectrum
+
+A simple 13-point spectrum with 2 clear peaks at indices 3 and 10.
+
+
+::: {.sourceClojure}
+```clojure
+(-> {:index (range (count test-intensities))
+     :intensity test-intensities}
+    tc/dataset
+    (plotly/base {:=width 600 :=height 300})
+    (plotly/layer-point {:=x :index
+                         :=y :intensity
+                         :=mark-size 8})
+    (plotly/layer-line {:=x :index
+                        :=y :intensity
+                        :=mark-opacity 0.3})
+    plotly/plot)
+```
+:::
+
+
+
+```{=html}
+<div style="height:auto;width:100%;"><script>Plotly.newPlot(document.currentScript.parentElement, [{"y":[0.1,0.2,0.5,1.0,0.5,0.2,0.1,0.15,0.3,0.8,1.5,0.7,0.2],"name":"","marker":{"size":8},"mode":"markers","type":"scatter","x":[0,1,2,3,4,5,6,7,8,9,10,11,12]},{"y":[0.1,0.2,0.5,1.0,0.5,0.2,0.1,0.15,0.3,0.8,1.5,0.7,0.2],"name":"","mode":"lines","type":"scatter","opacity":0.3,"x":[0,1,2,3,4,5,6,7,8,9,10,11,12]}], {"width":600,"height":300,"margin":{"t":25},"automargin":false,"plot_bgcolor":"rgb(235,235,235)","xaxis":{"gridcolor":"rgb(255,255,255)","title":"index","showgrid":true},"yaxis":{"gridcolor":"rgb(255,255,255)","title":"intensity","showgrid":true}}, {});</script></div>
+```
+
+
+
+## MAD Noise Estimation
+
+The [Median Absolute Deviation](https://en.wikipedia.org/wiki/Median_absolute_deviation)
+(MAD) is a robust noise estimator:
+MAD = median(|x - median(x)|) * 1.4826.
+The constant 1.4826 makes MAD consistent with the standard deviation
+for normally distributed data.
+
+
+### R Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def r-mad
+  (first (r->clj (r `(mad ~test-intensities)))))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-mad
+  (signal/estimate-noise-mad test-intensities {}))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Implementation" "MAD Value" "Difference"]
+  :row-vectors [["R (MALDIquant)" r-mad "-"]
+                ["Clojure" clj-mad (- clj-mad r-mad)]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Implementation</th><th>MAD Value</th><th>Difference</th></tr></thead><tbody><tr><td>R (MALDIquant)</td><td>0.29651999999999995</td><td>-</td></tr><tr><td>Clojure</td><td>0.29651999999999995</td><td>0.0</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= r-mad clj-mad)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Peak Detection
+
+MALDIquant's peak detection pipeline:
+local maxima identification, MAD noise estimation, and
+Signal-to-Noise Ratio (SNR) filtering.
+We compare on a longer synthetic spectrum with two clear peaks.
+
+
+::: {.sourceClojure}
+```clojure
+(def spectrum-data
+  (vec (concat
+        ;; baseline:
+        (repeat 10 0.05)
+        ;; peak 1:
+        [0.1 0.2 0.5 1.2 0.6 0.2 0.1]
+        ;; baseline:
+        (repeat 5 0.03)
+        ;; peak 2:
+        [0.08 0.15 0.3 0.8 2.5 1.0 0.4 0.1]
+        ;; baseline:
+        (repeat 8 0.04))))
+```
+:::
+
+
+
+### R: Create MassSpectrum object
+
+
+::: {.sourceClojure}
+```clojure
+(r `(do
+      (<- spectrum_intensity ~spectrum-data)
+      (<- spectrum_mass
+          (bra (seq 2000 (+ 2000 (* (length spectrum_intensity) 2)) :by 2)
+               (seq 1 (length spectrum_intensity))))))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+ [1] 2000 2002 2004 2006 2008 2010 2012 2014 2016 2018 2020 2022 2024 2026 2028
+[16] 2030 2032 2034 2036 2038 2040 2042 2044 2046 2048 2050 2052 2054 2056 2058
+[31] 2060 2062 2064 2066 2068 2070 2072 2074
+
+
+```
+:::
+
+
+
+### R Implementation (MALDIquant)
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- spec (createMassSpectrum :mass spectrum_mass :intensity spectrum_intensity)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum   
+Number of m/z values     : 38             
+Range of m/z values      : 2000 - 2074    
+Range of intensity values: 3e-02 - 2.5e+00
+Memory usage             : 1.422 KiB      
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- peaks (detectPeaks spec :halfWindowSize 3 :SNR 2 :method "MAD")))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassPeaks        
+Number of m/z values     : 2                
+Range of m/z values      : 2026 - 2052      
+Range of intensity values: 1.2e+00 - 2.5e+00
+Range of snr values      : 40.469 - 84.311  
+Memory usage             : 1.172 KiB        
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-peak-masses
+  (r->clj (r `(mass peaks))))
+```
+:::
+
+
+Convert R peak masses to 0-based indices by matching against spectrum masses
+
+
+::: {.sourceClojure}
+```clojure
+(def r-spectrum-masses
+  (r->clj (r `(as.numeric spectrum_mass))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-peak-indices
+  (mapv (fn [pm] (.indexOf r-spectrum-masses (double pm))) r-peak-masses))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-peak-intensities
+  (r->clj (r `(intensity peaks))))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-peak-indices
+  (signal/detect-peaks spectrum-data {:half-window-size 3 :snr 2}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-peak-intensities
+  (mapv #(nth spectrum-data %) clj-peak-indices))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Metric" "R (MALDIquant)" "Clojure" "Match?"]
+  :row-vectors [["Peak Indices" r-peak-indices clj-peak-indices (= r-peak-indices clj-peak-indices)]
+                ["Peak Intensities" r-peak-intensities clj-peak-intensities (= r-peak-intensities clj-peak-intensities)]
+                ["Number of Peaks" (count r-peak-indices) (count clj-peak-indices) (= (count r-peak-indices) (count clj-peak-indices))]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Metric</th><th>R (MALDIquant)</th><th>Clojure</th><th>Match?</th></tr></thead><tbody><tr><td>Peak Indices</td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[13 26]
+</code></pre></div></td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[13 26]
+</code></pre></div></td><td>true</td></tr><tr><td>Peak Intensities</td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[1.2 2.5]
+</code></pre></div></td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[1.2 2.5]
+</code></pre></div></td><td>true</td></tr><tr><td>Number of Peaks</td><td>2</td><td>2</td><td>true</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= r-peak-indices clj-peak-indices)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= r-peak-intensities clj-peak-intensities)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+### Visualization: Detected Peaks
+
+
+::: {.sourceClojure}
+```clojure
+(-> {:index (range (count spectrum-data))
+     :intensity spectrum-data
+     :is-peak (mapv #(if (some #{%} clj-peak-indices) "Peak" "Non-peak")
+                    (range (count spectrum-data)))}
+    tc/dataset
+    (plotly/base {:=width 700 :=height 400})
+    (plotly/layer-line {:=x :index
+                        :=y :intensity
+                        :=mark-opacity 0.3})
+    (plotly/layer-point {:=x :index
+                         :=y :intensity
+                         :=color :is-peak
+                         :=mark-size 10})
+    plotly/plot)
+```
+:::
+
+
+
+```{=html}
+<div style="height:auto;width:100%;"><script>Plotly.newPlot(document.currentScript.parentElement, [{"y":[0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.1,0.2,0.5,1.2,0.6,0.2,0.1,0.03,0.03,0.03,0.03,0.03,0.08,0.15,0.3,0.8,2.5,1.0,0.4,0.1,0.04,0.04,0.04,0.04,0.04,0.04,0.04,0.04],"name":"","mode":"lines","type":"scatter","opacity":0.3,"x":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37]},{"y":[0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.1,0.2,0.5,0.6,0.2,0.1,0.03,0.03,0.03,0.03,0.03,0.08,0.15,0.3,0.8,1.0,0.4,0.1,0.04,0.04,0.04,0.04,0.04,0.04,0.04,0.04],"name":"Non-peak","marker":{"color":"#1B9E77","size":10},"mode":"markers","type":"scatter","x":[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,37]},{"y":[1.2,2.5],"name":"Peak","marker":{"color":"#D95F02","size":10},"mode":"markers","type":"scatter","x":[13,26]}], {"width":700,"height":400,"margin":{"t":25},"automargin":false,"plot_bgcolor":"rgb(235,235,235)","xaxis":{"gridcolor":"rgb(255,255,255)","title":"index","showgrid":true},"yaxis":{"gridcolor":"rgb(255,255,255)","title":"intensity","showgrid":true}}, {});</script></div>
+```
+
+
+
+## Different SNR Thresholds
+
+Testing behavior across different SNR values.
+
+
+::: {.sourceClojure}
+```clojure
+(defn compare-snr-thresholds [snr-values]
+  (for [snr snr-values]
+    (let [peak-var (symbol (str "peaks_snr" snr))
+          r-peaks (do
+                    (r `(<- ~peak-var
+                            (detectPeaks spec :halfWindowSize 3 :SNR ~snr :method "MAD")))
+                    (count (r->clj (r `(intensity ~peak-var)))))
+          clj-peaks (count (signal/detect-peaks spectrum-data {:half-window-size 3 :snr snr}))]
+      {:snr snr
+       :r-peaks r-peaks
+       :clj-peaks clj-peaks
+       :match? (= r-peaks clj-peaks)})))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ (-> (compare-snr-thresholds [1 2 3 4])
+     tc/dataset))
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>snr</th><th>r-peaks</th><th>clj-peaks</th><th>match?</th></tr></thead><tbody><tr><td>1</td><td>3</td><td>3</td><td>true</td></tr><tr><td>2</td><td>2</td><td>2</td><td>true</td></tr><tr><td>3</td><td>2</td><td>2</td><td>true</td></tr><tr><td>4</td><td>2</td><td>2</td><td>true</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(->> (compare-snr-thresholds [1 2 3 4])
+     (every? :match?))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Square Root Transformation
+
+Variance-stabilizing transformation for mass spectrometry data.
+
+
+::: {.sourceClojure}
+```clojure
+(def transform-test-data [1.0 4.0 9.0 16.0 25.0])
+```
+:::
+
+
+
+### R Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(r `(do
+      (<- transform_mass (seq 2000 2008 :by 2))
+      (<- transform_spec (createMassSpectrum
+                          :mass transform_mass
+                          :intensity ~transform-test-data))))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum   
+Number of m/z values     : 5              
+Range of m/z values      : 2000 - 2008    
+Range of intensity values: 1e+00 - 2.5e+01
+Memory usage             : 1.055 KiB      
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-sqrt-transformed
+  (r->clj (r `(intensity (transformIntensity transform_spec :method "sqrt")))))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-sqrt-transformed
+  (vec (signal/sqrt-transform transform-test-data)))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Metric" "R (MALDIquant)" "Clojure" "Match?"]
+  :row-vectors [["Original" transform-test-data transform-test-data true]
+                ["Transformed" r-sqrt-transformed clj-sqrt-transformed (= r-sqrt-transformed clj-sqrt-transformed)]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Metric</th><th>R (MALDIquant)</th><th>Clojure</th><th>Match?</th></tr></thead><tbody><tr><td>Original</td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[1.0 4.0 9.0 16.0 25.0]
+</code></pre></div></td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[1.0 4.0 9.0 16.0 25.0]
+</code></pre></div></td><td>true</td></tr><tr><td>Transformed</td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[1.0 2.0 3.0 4.0 5.0]
+</code></pre></div></td><td><div><pre><code class="sourceCode language-clojure printed-clojure">[1.0 2.0 3.0 4.0 5.0]
+</code></pre></div></td><td>true</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= r-sqrt-transformed clj-sqrt-transformed)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Savitzky-Golay Smoothing
+
+[Savitzky-Golay](https://en.wikipedia.org/wiki/Savitzky%E2%80%93Golay_filter)
+smoothing with negative clamping.
+MALDIquant clamps negative smoothed values to 0.0 (intensities
+cannot be physically negative).
+
+Test data with noise that produces negative values when smoothed
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-test-data [0.1 0.05 0.0 0.0 0.0 0.2 0.15 0.1 0.05 0.0])
+```
+:::
+
+
+
+### R Implementation (MALDIquant)
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- sg_spec (createMassSpectrum ~(vec (range 10))
+                                    ~sg-test-data)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum 
+Number of m/z values     : 10           
+Range of m/z values      : 0 - 9        
+Range of intensity values: 0e+00 - 2e-01
+Memory usage             : 1.148 KiB    
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-sg-smoothed
+  (r->clj (r "intensity(smoothIntensity(sg_spec, method='SavitzkyGolay', halfWindowSize=2))")))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-sg-smoothed
+  (vec (signal/savitzky-golay-smooth sg-test-data {:window-size 5})))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Index" "Original" "R Smoothed" "Clojure Smoothed" "Difference"]
+  :row-vectors (map-indexed
+                (fn [idx [orig r-val clj-val]]
+                  [idx orig r-val clj-val (- clj-val r-val)])
+                (map vector sg-test-data r-sg-smoothed clj-sg-smoothed))})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Index</th><th>Original</th><th>R Smoothed</th><th>Clojure Smoothed</th><th>Difference</th></tr></thead><tbody><tr><td>0</td><td>0.1</td><td>0.10142857142857166</td><td>0.09142857142857144</td><td>-0.010000000000000217</td></tr><tr><td>1</td><td>0.05</td><td>0.044285714285714144</td><td>0.05000000000000001</td><td>0.005714285714285866</td></tr><tr><td>2</td><td>0.0</td><td>0.008571428571428565</td><td>0.00857142857142858</td><td>1.5612511283791264E-17</td></tr><tr><td>3</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr><tr><td>4</td><td>0.0</td><td>0.0557142857142857</td><td>0.05571428571428573</td><td>2.7755575615628914E-17</td></tr><tr><td>5</td><td>0.2</td><td>0.13999999999999999</td><td>0.14</td><td>2.7755575615628914E-17</td></tr><tr><td>6</td><td>0.15</td><td>0.1714285714285714</td><td>0.17142857142857143</td><td>2.7755575615628914E-17</td></tr><tr><td>7</td><td>0.1</td><td>0.09999999999999998</td><td>0.1</td><td>2.7755575615628914E-17</td></tr><tr><td>8</td><td>0.05</td><td>0.04999999999999887</td><td>0.04571428571428573</td><td>-0.004285714285713144</td></tr><tr><td>9</td><td>0.0</td><td>2.7251204764988657E-14</td><td>0.00857142857142858</td><td>0.00857142857140133</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/md "**Critical: Index 3 should be 0.0 (clamped), not negative**")
+```
+:::
+
+
+**Critical: Index 3 should be 0.0 (clamped), not negative**
+
+Edge values (first/last few indices) may differ slightly because jDSP
+and MALDIquant use different boundary padding strategies.
+The interior values match exactly:
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-interior-match?
+  (let [n (count clj-sg-smoothed)
+        interior (range 2 (- n 2))]
+    (every? #(< (Math/abs (- (nth clj-sg-smoothed %) (nth r-sg-smoothed %))) 1e-10)
+            interior)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+sg-interior-match?
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## SNIP Baseline Removal
+
+The SNIP algorithm
+([Ryan et al. 1988](https://doi.org/10.1016/0168-583X(88)90063-8))
+iteratively clips peaks to estimate the baseline.
+MALDIquant's default uses decreasing window order (large to small).
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-test-data [0.1 0.15 0.2 0.25 0.5 0.8 0.5 0.25 0.2 0.15 0.1])
+```
+:::
+
+
+
+### R Implementation (MALDIquant)
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- snip_spec (createMassSpectrum ~(vec (range 11))
+                                      ~snip-test-data)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum 
+Number of m/z values     : 11           
+Range of m/z values      : 0 - 10       
+Range of intensity values: 1e-01 - 8e-01
+Memory usage             : 1.148 KiB    
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-snip-corrected
+  (r->clj (r "intensity(removeBaseline(snip_spec, method='SNIP', iterations=10))")))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-snip-corrected
+  (vec (signal/snip-baseline-removal snip-test-data {:iterations 10})))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Index" "Original" "R Corrected" "Clojure Corrected" "Difference"]
+  :row-vectors (map-indexed
+                (fn [idx [orig r-val clj-val]]
+                  [idx orig r-val clj-val (- clj-val r-val)])
+                (map vector snip-test-data r-snip-corrected clj-snip-corrected))})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Index</th><th>Original</th><th>R Corrected</th><th>Clojure Corrected</th><th>Difference</th></tr></thead><tbody><tr><td>0</td><td>0.1</td><td>0.0</td><td>0.0</td><td>0.0</td></tr><tr><td>1</td><td>0.15</td><td>0.03749999999999999</td><td>0.03749999999999999</td><td>0.0</td></tr><tr><td>2</td><td>0.2</td><td>0.07500000000000001</td><td>0.07500000000000001</td><td>0.0</td></tr><tr><td>3</td><td>0.25</td><td>0.125</td><td>0.125</td><td>0.0</td></tr><tr><td>4</td><td>0.5</td><td>0.3875</td><td>0.3875</td><td>0.0</td></tr><tr><td>5</td><td>0.8</td><td>0.7000000000000001</td><td>0.7000000000000001</td><td>0.0</td></tr><tr><td>6</td><td>0.5</td><td>0.3875</td><td>0.3875</td><td>0.0</td></tr><tr><td>7</td><td>0.25</td><td>0.125</td><td>0.125</td><td>0.0</td></tr><tr><td>8</td><td>0.2</td><td>0.07500000000000001</td><td>0.07500000000000001</td><td>0.0</td></tr><tr><td>9</td><td>0.15</td><td>0.03749999999999999</td><td>0.03749999999999999</td><td>0.0</td></tr><tr><td>10</td><td>0.1</td><td>0.0</td><td>0.0</td><td>0.0</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-match? (every? #(< (Math/abs %) 1e-10)
+                         (map - clj-snip-corrected r-snip-corrected)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+snip-match?
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## TIC Normalization (Trapezoid Area)
+
+MALDIquant normalizes the area under the curve
+(via the [trapezoid rule](https://en.wikipedia.org/wiki/Trapezoidal_rule))
+to 1.0, not the sum of intensities — an important distinction when
+mass points are not uniformly spaced.
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-test-masses [1.0 2.0 3.0 4.0])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-test-intensities [10.0 20.0 30.0 40.0])
+```
+:::
+
+
+
+### R Implementation (MALDIquant)
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- tic_spec (createMassSpectrum ~tic-test-masses
+                                     ~tic-test-intensities)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum 
+Number of m/z values     : 4            
+Range of m/z values      : 1 - 4        
+Range of intensity values: 1e+01 - 4e+01
+Memory usage             : 1.039 KiB    
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-tic-normalized
+  (r->clj (r "intensity(calibrateIntensity(tic_spec, method='TIC'))")))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-tic-normalized
+  (vec (signal/tic-normalize tic-test-masses tic-test-intensities {:target-area 1.0})))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Index" "Mass" "Original" "R Normalized" "Clojure Normalized" "Difference"]
+  :row-vectors (map-indexed
+                (fn [idx [mass orig r-val clj-val]]
+                  [idx mass orig r-val clj-val (- clj-val r-val)])
+                (map vector tic-test-masses tic-test-intensities r-tic-normalized clj-tic-normalized))})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Index</th><th>Mass</th><th>Original</th><th>R Normalized</th><th>Clojure Normalized</th><th>Difference</th></tr></thead><tbody><tr><td>0</td><td>1.0</td><td>10.0</td><td>0.13333333333333333</td><td>0.13333333333333333</td><td>0.0</td></tr><tr><td>1</td><td>2.0</td><td>20.0</td><td>0.26666666666666666</td><td>0.26666666666666666</td><td>0.0</td></tr><tr><td>2</td><td>3.0</td><td>30.0</td><td>0.4</td><td>0.4</td><td>0.0</td></tr><tr><td>3</td><td>4.0</td><td>40.0</td><td>0.5333333333333333</td><td>0.5333333333333333</td><td>0.0</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def tic-match? (every? #(< (Math/abs %) 1e-10)
+                        (map - clj-tic-normalized r-tic-normalized)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+tic-match?
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Full Preprocessing Pipeline
+
+Testing the complete pipeline: sqrt, smooth, baseline, normalize.
+
+
+::: {.sourceClojure}
+```clojure
+(def pipeline-masses (vec (range 2000.0 2100.0 1.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def pipeline-intensities
+  (vec (map (fn [m]
+              (+ 5.0
+                 (* 0.5 (Math/sin (/ m 10.0)))
+                 (if (< (Math/abs (- m 2050)) 5) 50.0 0.0)
+                 (if (< (Math/abs (- m 2080)) 3) 30.0 0.0)))
+            pipeline-masses)))
+```
+:::
+
+
+
+### R Implementation (MALDIquant)
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- pipeline_spec (createMassSpectrum ~pipeline-masses
+                                          ~pipeline-intensities)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum       
+Number of m/z values     : 100                
+Range of m/z values      : 2000 - 2099        
+Range of intensity values: 4.5e+00 - 5.481e+01
+Memory usage             : 2.539 KiB          
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-pipeline-result
+  (r->clj (r "intensity(calibrateIntensity(
+                removeBaseline(
+                  smoothIntensity(
+                    transformIntensity(pipeline_spec, method='sqrt'),
+                    method='SavitzkyGolay', 
+                    halfWindowSize=5),
+                  method='SNIP', 
+                  iterations=25),
+                method='TIC'))")))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-pipeline-result
+  (let [spectrum {:mass pipeline-masses :intensity pipeline-intensities}
+        processed (signal/preprocess-spectrum-data
+                   spectrum
+                   {:should-sqrt-transform true
+                    :smooth-window 11
+                    :smooth-polynomial 2
+                    :baseline-iterations 25
+                    :baseline-repetitions 1
+                    :should-tic-normalize true
+                    :tic-target 1.0})]
+    (vec (:intensity processed))))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(def pipeline-max-diff (apply max (map #(Math/abs %) (map - clj-pipeline-result r-pipeline-result))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+pipeline-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+4.949591665173378E-5
+
+```
+:::
+
+
+
+## Double-SNIP Baseline Removal (Weis et al. Pipeline)
+
+The Weis et al. (2022) paper's
+[actual R code](https://github.com/BorgwardtLab/maldi_amr/blob/master/amr_maldi_ml/DRIAMS_preprocessing/DRIAMS-A_2018_preprocessed.r)
+applies SNIP baseline removal **twice**. This is the default in
+Ripple (`:baseline-repetitions 2`). Here we validate that our
+double-SNIP result matches calling MALDIquant's `removeBaseline` twice in R.
+
+
+### Synthetic data — R with double SNIP
+
+
+::: {.sourceClojure}
+```clojure
+(def r-double-snip-result
+  (r->clj (r "intensity(calibrateIntensity(
+                removeBaseline(
+                  removeBaseline(
+                    smoothIntensity(
+                      transformIntensity(pipeline_spec, method='sqrt'),
+                      method='SavitzkyGolay',
+                      halfWindowSize=5),
+                    method='SNIP',
+                    iterations=25),
+                  method='SNIP',
+                  iterations=25),
+                method='TIC'))")))
+```
+:::
+
+
+
+### Clojure with default :baseline-repetitions 2
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-double-snip-result
+  (let [spectrum {:mass pipeline-masses :intensity pipeline-intensities}
+        processed (signal/preprocess-spectrum-data
+                   spectrum
+                   {:should-sqrt-transform true
+                    :smooth-window 11
+                    :smooth-polynomial 2
+                    :baseline-iterations 25
+                    :baseline-repetitions 2
+                    :should-tic-normalize true
+                    :tic-target 1.0})]
+    (vec (:intensity processed))))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(def double-snip-max-diff
+  (apply max (map #(Math/abs (- (double %1) (double %2)))
+                  clj-double-snip-result r-double-snip-result)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+double-snip-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+4.989745551662152E-5
+
+```
+:::
+
+
+
+### Real data — fiedler2009subset with double SNIP
+
+
+::: {.sourceClojure}
+```clojure
+(r "data('fiedler2009subset', package='MALDIquant')")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1] "fiedler2009subset"
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-double-snip-real
+  (r->clj (r "intensity(calibrateIntensity(
+                removeBaseline(
+                  removeBaseline(
+                    smoothIntensity(
+                      transformIntensity(fiedler2009subset[[1]], method='sqrt'),
+                      method='SavitzkyGolay',
+                      halfWindowSize=5),
+                    method='SNIP',
+                    iterations=25),
+                  method='SNIP',
+                  iterations=25),
+                method='TIC'))")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-double-snip-real
+  (let [masses (r->clj (r "mass(fiedler2009subset[[1]])"))
+        intensities (r->clj (r "intensity(fiedler2009subset[[1]])"))
+        processed (signal/preprocess-spectrum-data
+                   {:mass masses :intensity intensities}
+                   {:should-sqrt-transform true
+                    :smooth-window 11
+                    :smooth-polynomial 2
+                    :baseline-iterations 25
+                    :baseline-repetitions 2
+                    :should-tic-normalize true
+                    :tic-target 1.0})]
+    (vec (:intensity processed))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def double-snip-real-max-diff
+  (apply max (map #(Math/abs (- (double %1) (double %2)))
+                  clj-double-snip-real r-double-snip-real)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+{:n-points (count r-double-snip-real)
+ :max-diff double-snip-real-max-diff
+ :close? (< double-snip-real-max-diff 1e-5)}
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:n-points 42388, :max-diff 5.2900721436494556E-6, :close? true}
+
+```
+:::
+
+
+
+## Real Data Validation (fiedler2009subset)
+
+The ultimate test: running the full pipeline on real MALDI-TOF data.
+MALDIquant ships with the `fiedler2009subset` dataset
+([Fiedler et al. 2009](https://doi.org/10.1186/1471-2105-10-S1-S33)),
+a collection of MALDI-TOF mass spectra commonly used in tutorials
+and benchmarks.
+
+
+::: {.sourceClojure}
+```clojure
+(r "data('fiedler2009subset', package='MALDIquant')")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+[1] "fiedler2009subset"
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def real-masses (r->clj (r "mass(fiedler2009subset[[1]])")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def real-intensities (r->clj (r "intensity(fiedler2009subset[[1]])")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Metric" "Value"]
+  :row-vectors [["Data Points" (count real-masses)]
+                ["Mass Range" (str (apply min real-masses) " - " (apply max real-masses))]
+                ["Data Source" "fiedler2009subset (real MALDI-TOF)"]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody><tr><td>Data Points</td><td>42388</td></tr><tr><td>Mass Range</td><td>1000.0150470845815 - 9999.734225176804</td></tr><tr><td>Data Source</td><td>fiedler2009subset (real MALDI-TOF)</td></tr></tbody></table>
+```
+
+:::
+
+
+
+### R Implementation (MALDIquant)
+
+
+::: {.sourceClojure}
+```clojure
+(def r-real-result
+  (r->clj (r "intensity(calibrateIntensity(
+                removeBaseline(
+                  smoothIntensity(
+                    transformIntensity(fiedler2009subset[[1]], method='sqrt'),
+                    method='SavitzkyGolay', 
+                    halfWindowSize=5),
+                  method='SNIP', 
+                  iterations=25),
+                method='TIC'))")))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-real-result
+  (let [spectrum {:mass real-masses :intensity real-intensities}
+        processed (signal/preprocess-spectrum-data
+                   spectrum
+                   {:should-sqrt-transform true
+                    :smooth-window 11
+                    :smooth-polynomial 2
+                    :baseline-iterations 25
+                    :baseline-repetitions 1
+                    :should-tic-normalize true
+                    :tic-target 1.0})]
+    (vec (:intensity processed))))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(def real-max-diff (apply max (map #(Math/abs %) (map - clj-real-result r-real-result))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+real-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+4.607880556342297E-6
+
+```
+:::
+
+
+
+## Median Filter Comparison
+
+The [median filter](https://en.wikipedia.org/wiki/Median_filter) replaces
+each point with the median of its local window. MALDIquant does not
+expose median smoothing directly, but R's base `runmed` function provides
+the same algorithm. We compare Ripple's `median-filter` against `runmed`.
+
+
+::: {.sourceClojure}
+```clojure
+(def median-test-data
+  ;; Spectrum with impulse noise (outlier spikes) — median filter's strength
+  [1.0 1.0 1.0 50.0 1.0 1.0 1.0 1.0 80.0 1.0 1.0 1.0 5.0 10.0 20.0 10.0 5.0 1.0 1.0])
+```
+:::
+
+
+
+### R Implementation (base R runmed)
+
+
+::: {.sourceClojure}
+```clojure
+(def r-median-filtered
+  (r->clj (r (str "runmed(c(" (clojure.string/join "," median-test-data) "), k=5, endrule='median')"))))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-median-filtered
+  (vec (signal/median-filter median-test-data {:window-size 5})))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Index" "Original" "R (runmed)" "Clojure" "Diff"]
+  :row-vectors (map-indexed
+                (fn [idx [orig r-val clj-val]]
+                  [idx orig (format "%.4f" r-val) (format "%.4f" clj-val) (format "%.1e" (Math/abs (- clj-val r-val)))])
+                (map vector median-test-data r-median-filtered clj-median-filtered))})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Index</th><th>Original</th><th>R (runmed)</th><th>Clojure</th><th>Diff</th></tr></thead><tbody><tr><td>0</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>1</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>2</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>3</td><td>50.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>4</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>5</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>6</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>7</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>8</td><td>80.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>9</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>10</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>11</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr><tr><td>12</td><td>5.0</td><td>5.0000</td><td>5.0000</td><td>0.0e+00</td></tr><tr><td>13</td><td>10.0</td><td>10.0000</td><td>10.0000</td><td>0.0e+00</td></tr><tr><td>14</td><td>20.0</td><td>10.0000</td><td>10.0000</td><td>0.0e+00</td></tr><tr><td>15</td><td>10.0</td><td>10.0000</td><td>10.0000</td><td>0.0e+00</td></tr><tr><td>16</td><td>5.0</td><td>5.0000</td><td>5.0000</td><td>0.0e+00</td></tr><tr><td>17</td><td>1.0</td><td>1.0000</td><td>3.0000</td><td>2.0e+00</td></tr><tr><td>18</td><td>1.0</td><td>1.0000</td><td>1.0000</td><td>0.0e+00</td></tr></tbody></table>
+```
+
+:::
+
+
+The impulse spikes at indices 3 and 8 should be completely removed by both:
+
+
+::: {.sourceClojure}
+```clojure
+(def median-spike-removed?
+  (let [r-3 (nth r-median-filtered 3)
+        clj-3 (nth clj-median-filtered 3)]
+    (and (< r-3 5.0) (< clj-3 5.0))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+median-spike-removed?
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+Interior values match:
+
+
+::: {.sourceClojure}
+```clojure
+(def median-interior-match?
+  (let [n (count clj-median-filtered)
+        interior (range 2 (- n 2))]
+    (every? #(< (Math/abs (- (nth clj-median-filtered %) (nth r-median-filtered %))) 1e-10)
+            interior)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+median-interior-match?
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Local MAD Noise Estimation
+
+MALDIquant's `estimateNoise(method='MAD')` computes a *global* MAD
+(the same constant for every point). Ripple also supports *local*
+(sliding-window) MAD via `:half-window-size`. To validate the local
+path, we compare against R's base `mad()` applied in a manual loop.
+
+Spectrum with a quiet region (indices 0-14) and a noisy region (15-29):
+
+
+::: {.sourceClojure}
+```clojure
+(def local-mad-data
+  (vec (concat
+        ;; Quiet: constant with tiny variation
+        (map #(+ 1.0 (* 0.01 (Math/sin (* % 0.5)))) (range 15))
+        ;; Noisy: larger oscillations
+        (map #(+ 1.0 (* 2.0 (Math/sin (* % 0.7)))) (range 15)))))
+```
+:::
+
+
+
+### R Implementation
+
+We define a helper that applies R's `mad()` in a sliding window:
+
+
+::: {.sourceClojure}
+```clojure
+(r "local_mad <- function(x, half_window) {
+  n <- length(x)
+  result <- numeric(n)
+  for (i in 1:n) {
+    start <- max(1, i - half_window)
+    end <- min(n, i + half_window)
+    result[i] <- mad(x[start:end])
+  }
+  result
+}")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+function (x, half_window) 
+{
+    n <- length(x)
+    result <- numeric(n)
+    for (i in 1:n) {
+        start <- max(1, i - half_window)
+        end <- min(n, i + half_window)
+        result[i] <- mad(x[start:end])
+    }
+    result
+}
+<bytecode: 0x5ddc766d5d58>
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-local-noise
+  (r->clj (r (str "local_mad(c(" (clojure.string/join "," local-mad-data) "), 3)"))))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-local-noise
+  (vec (signal/estimate-noise-mad local-mad-data {:half-window-size 3})))
+```
+:::
+
+
+
+### Comparison
+
+The quiet region should have much lower noise than the noisy region:
+
+
+::: {.sourceClojure}
+```clojure
+(let [r-quiet (nth r-local-noise 7)
+      r-noisy (nth r-local-noise 22)
+      clj-quiet (nth clj-local-noise 7)
+      clj-noisy (nth clj-local-noise 22)]
+  (kind/table
+   {:column-names ["Region" "R noise" "Clojure noise"]
+    :row-vectors [["Quiet (idx 7)" (format "%.6f" r-quiet) (format "%.6f" clj-quiet)]
+                  ["Noisy (idx 22)" (format "%.6f" r-noisy) (format "%.6f" clj-noisy)]]}))
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Region</th><th>R noise</th><th>Clojure noise</th></tr></thead><tbody><tr><td>Quiet (idx 7)</td><td>0.009016</td><td>0.009016</td></tr><tr><td>Noisy (idx 22)</td><td>1.544254</td><td>1.544254</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def local-mad-max-diff
+  (apply max (map #(Math/abs (- %1 %2)) clj-local-noise r-local-noise)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+local-mad-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+0.0
+
+```
+:::
+
+
+
+## Large Realistic Synthetic Spectrum
+
+Real MALDI spectra have 20,000–40,000 data points. Here we test at
+10,000 points with a complex shape: double-exponential baseline,
+20 Gaussian peaks, and sinusoidal noise.
+
+
+::: {.sourceClojure}
+```clojure
+(def large-n 10000)
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def large-masses (vec (range 2000.0 (+ 2000.0 large-n) 1.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def large-intensities
+  (let [peaks [[2200 10 500] [2350 15 300] [2500 8 700] [2650 20 200]
+               [2800 12 400] [3000 6 800] [3100 25 150] [3300 10 350]
+               [3500 8 600] [3700 15 250] [3900 12 450] [4100 10 300]
+               [4300 20 100] [4500 8 500] [4700 15 200] [4900 10 350]
+               [5100 12 400] [5300 8 250] [5600 15 300] [5900 10 150]]]
+    (mapv (fn [m]
+            (let [baseline (+ (* 1000 (Math/exp (- (/ (- m 2000) 800.0))))
+                              (* 200 (Math/exp (- (/ (- m 2000) 3000.0))))
+                              (* 0.01 (- m 2000)))
+                  peak-sum (reduce + (map (fn [[center sigma height]]
+                                            (* height (Math/exp (- (/ (Math/pow (- m center) 2)
+                                                                      (* 2 sigma sigma))))))
+                                          peaks))
+                  noise (* 10.0 (+ (Math/sin (* m 0.3))
+                                   (* 0.5 (Math/sin (* m 1.1)))
+                                   (* 0.3 (Math/sin (* m 2.7)))))]
+              (max 0.0 (+ baseline peak-sum noise))))
+          large-masses)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(count large-intensities)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+10000
+
+```
+:::
+
+
+
+### R Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- large_spec (createMassSpectrum ~large-masses ~large-intensities)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum         
+Number of m/z values     : 10000                
+Range of m/z values      : 2000 - 11999         
+Range of intensity values: 6.969e+01 - 1.477e+03
+Memory usage             : 157.227 KiB          
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-large-result
+  (r->clj (r "intensity(calibrateIntensity(
+                removeBaseline(
+                  smoothIntensity(
+                    transformIntensity(large_spec, method='sqrt'),
+                    method='SavitzkyGolay',
+                    halfWindowSize=5),
+                  method='SNIP',
+                  iterations=25),
+                method='TIC'))")))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-large-result
+  (let [processed (signal/preprocess-spectrum-data
+                   {:mass large-masses :intensity large-intensities}
+                   {:should-sqrt-transform true
+                    :smooth-window 11
+                    :smooth-polynomial 2
+                    :baseline-iterations 25
+                    :baseline-repetitions 1
+                    :should-tic-normalize true
+                    :tic-target 1.0})]
+    (vec (:intensity processed))))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(def large-max-diff
+  (apply max (map #(Math/abs (- %1 %2)) clj-large-result r-large-result)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+large-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+3.8524926758196015E-6
+
+```
+:::
+
+
+
+## Overlapping Peaks
+
+When two peaks are separated by only ~2σ, peak detection must correctly
+resolve them (or agree that they merge). We test both implementations
+on the same barely-resolved doublet.
+
+
+::: {.sourceClojure}
+```clojure
+(def overlap-masses (vec (range 2000.0 2100.0 0.5)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def overlap-intensities
+  (mapv (fn [m]
+          (let [peak-a (* 100.0 (Math/exp (- (/ (Math/pow (- m 2040) 2) (* 2 3.0 3.0)))))
+                peak-b (* 80.0 (Math/exp (- (/ (Math/pow (- m 2050) 2) (* 2 3.0 3.0)))))]
+            (+ peak-a peak-b)))
+        overlap-masses))
+```
+:::
+
+
+
+### R Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- overlap_spec (createMassSpectrum ~overlap-masses ~overlap-intensities)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum         
+Number of m/z values     : 200                  
+Range of m/z values      : 2000 - 2099.5        
+Range of intensity values: 6.092e-58 - 1.003e+02
+Memory usage             : 4.102 KiB            
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-overlap-peaks
+  (let [_ (r `(<- overlap_peaks (detectPeaks overlap_spec :halfWindowSize 5 :SNR 2 :method "MAD")))]
+    (r->clj (r `(mass overlap_peaks)))))
+```
+:::
+
+
+Convert to indices
+
+
+::: {.sourceClojure}
+```clojure
+(def r-overlap-indices
+  (mapv (fn [pm] (.indexOf (mapv double overlap-masses) (double pm))) r-overlap-peaks))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-overlap-indices
+  (signal/detect-peaks overlap-intensities {:half-window-size 5 :snr 2}))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Metric" "R" "Clojure" "Match?"]
+  :row-vectors [["Peak count" (count r-overlap-indices) (count clj-overlap-indices)
+                 (= (count r-overlap-indices) (count clj-overlap-indices))]
+                ["Peak indices" (pr-str r-overlap-indices) (pr-str clj-overlap-indices)
+                 (= r-overlap-indices clj-overlap-indices)]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Metric</th><th>R</th><th>Clojure</th><th>Match?</th></tr></thead><tbody><tr><td>Peak count</td><td>2</td><td>2</td><td>true</td></tr><tr><td>Peak indices</td><td>[80 100]</td><td>[80 100]</td><td>true</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= r-overlap-indices clj-overlap-indices)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## High-Noise Regime
+
+With very high noise (50% of peak height), both implementations should
+still agree on which peaks survive the SNR threshold.
+
+
+::: {.sourceClojure}
+```clojure
+(def noisy-masses (vec (range 2000.0 2200.0 1.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def noisy-intensities
+  (mapv (fn [m]
+          (let [peak-1 (* 100.0 (Math/exp (- (/ (Math/pow (- m 2050) 2) (* 2 5.0 5.0)))))
+                peak-2 (* 80.0 (Math/exp (- (/ (Math/pow (- m 2150) 2) (* 2 5.0 5.0)))))
+                noise (* 50.0 (+ (Math/sin (* m 0.37))
+                                 (* 0.7 (Math/sin (* m 1.13)))
+                                 (* 0.5 (Math/sin (* m 2.71)))
+                                 (* 0.3 (Math/sin (* m 4.3)))))]
+            (max 0.0 (+ peak-1 peak-2 noise))))
+        noisy-masses))
+```
+:::
+
+
+
+### R Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- noisy_spec (createMassSpectrum ~noisy-masses ~noisy-intensities)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum     
+Number of m/z values     : 200              
+Range of m/z values      : 2000 - 2199      
+Range of intensity values: 0e+00 - 1.348e+02
+Memory usage             : 4.102 KiB        
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- noisy_peaks (detectPeaks noisy_spec :halfWindowSize 10 :SNR 3 :method "MAD")))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassPeaks           
+Number of m/z values     : 12                  
+Range of m/z values      : 2008 - 2192         
+Range of intensity values: 7.53e+01 - 1.348e+02
+Range of snr values      : 4.166 - 7.46        
+Memory usage             : 1.508 KiB           
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-noisy-peak-count (first (r->clj (r "length(noisy_peaks)"))))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-noisy-peaks
+  (signal/detect-peaks noisy-intensities {:half-window-size 10 :snr 3}))
+```
+:::
+
+
+
+### Comparison
+
+Under high noise, both should find the same number of peaks:
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table
+ {:column-names ["Metric" "R" "Clojure"]
+  :row-vectors [["Peaks found" r-noisy-peak-count (count clj-noisy-peaks)]]})
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>Metric</th><th>R</th><th>Clojure</th></tr></thead><tbody><tr><td>Peaks found</td><td>12</td><td>12</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(= r-noisy-peak-count (count clj-noisy-peaks))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Constant and Near-Constant Spectra
+
+Edge cases: when all intensities are the same (noise = 0), or nearly
+the same (noise ≈ 0). Both MAD estimation and peak detection must
+agree on the degenerate case.
+
+
+### Constant spectrum — MAD should be zero
+
+
+::: {.sourceClojure}
+```clojure
+(def const-data (vec (repeat 50 5.0)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-const-mad
+  (first (r->clj (r `(mad ~const-data)))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-const-mad
+  (signal/estimate-noise-mad const-data {}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+{:r r-const-mad :clj clj-const-mad}
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:r 0.0, :clj 0.0}
+
+```
+:::
+
+
+
+### Constant spectrum — peak detection should find no peaks
+
+
+::: {.sourceClojure}
+```clojure
+(def r-const-peak-count
+  (let [_ (r `(<- const_spec (createMassSpectrum ~(mapv double (range 50)) ~const-data)))
+        _ (r `(<- const_peaks (detectPeaks const_spec :halfWindowSize 3 :SNR 2 :method "MAD")))]
+    (first (r->clj (r "length(const_peaks)")))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-const-peaks
+  (signal/detect-peaks const-data {:half-window-size 3 :snr 2}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+{:r-peaks r-const-peak-count :clj-peaks (count clj-const-peaks)}
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+{:r-peaks 1, :clj-peaks 1}
+
+```
+:::
+
+
+
+## Non-Uniform Mass Spacing
+
+TIC normalization uses the trapezoid rule, which weights each interval
+by its width. With non-uniform mass spacing, a simple sum would give
+wrong results. We test that both implementations handle varying gaps.
+
+
+::: {.sourceClojure}
+```clojure
+(def nonuniform-masses
+  ;; Dense in [100, 110], sparse in [110, 200]
+  (vec (sort (concat
+              (range 100.0 110.0 0.1) ;; 100 points, step 0.1
+              (range 110.0 200.0 5.0)))))
+```
+:::
+
+
+18 points, step 5.0
+
+
+::: {.sourceClojure}
+```clojure
+(def nonuniform-intensities
+  (mapv (fn [m] (+ 10.0 (* 5.0 (Math/sin (/ m 10.0))))) nonuniform-masses))
+```
+:::
+
+
+
+### R Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(r `(<- nu_spec (createMassSpectrum ~nonuniform-masses ~nonuniform-intensities)))
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum     
+Number of m/z values     : 119              
+Range of m/z values      : 100 - 195        
+Range of intensity values: 5e+00 - 1.495e+01
+Memory usage             : 2.836 KiB        
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def r-nonuniform-tic
+  (r->clj (r "intensity(calibrateIntensity(nu_spec, method='TIC'))")))
+```
+:::
+
+
+
+### Clojure Implementation
+
+
+::: {.sourceClojure}
+```clojure
+(def clj-nonuniform-tic
+  (vec (signal/tic-normalize nonuniform-masses nonuniform-intensities {:target-area 1.0})))
+```
+:::
+
+
+
+### Comparison
+
+
+::: {.sourceClojure}
+```clojure
+(def nonuniform-max-diff
+  (apply max (map #(Math/abs (- %1 %2)) clj-nonuniform-tic r-nonuniform-tic)))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+nonuniform-max-diff
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+1.734723475976807E-18
+
+```
+:::
+
+
+
+## Savitzky-Golay Parameter Sweep
+
+Systematically comparing SG smoothing across window sizes and polynomial
+orders on real data (fiedler2009subset spectrum #1, trimmed and sqrt-transformed).
+
+
+::: {.sourceClojure}
+```clojure
+(r "sg_base <- transformIntensity(trim(fiedler2009subset[[1]], range=c(4000, 8000)), method='sqrt')")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum                
+Number of m/z values     : 16237                       
+Range of m/z values      : 4000.123 - 7999.732         
+Range of intensity values: 1.114e+01 - 1.514e+02       
+Memory usage             : 263.328 KiB                 
+Name                     : Pankreas_HB_L_061019_G10.M19
+File                     : /data/set A - discovery leipzig/control/Pankreas_HB_L_061019_G10/0_m19/1/1SLin/fid
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-sweep-input (r->clj (r "intensity(sg_base)")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn sg-sweep-compare [half-window poly-order]
+  (let [window-size (inc (* 2 half-window))
+        r-result (r->clj (r (format "intensity(smoothIntensity(sg_base, method='SavitzkyGolay', halfWindowSize=%d, polynomialOrder=%d))"
+                                    half-window poly-order)))
+        clj-result (vec (signal/savitzky-golay-smooth sg-sweep-input
+                                                      {:window-size window-size
+                                                       :polynomial-order poly-order}))
+        ;; Compare interior only (skip boundary = half-window on each side)
+        interior (range half-window (- (count r-result) half-window))
+        max-diff (if (empty? interior) 0.0
+                     (apply max (map #(Math/abs (- (nth clj-result %) (nth r-result %))) interior)))]
+    {:half-window half-window :poly-order poly-order :window-size window-size
+     :max-interior-diff max-diff}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def sg-sweep-results
+  (vec (for [hw [2 5 10 15]
+             po [2 3]]
+         (sg-sweep-compare hw po))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table (tc/dataset sg-sweep-results))
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>half-window</th><th>poly-order</th><th>window-size</th><th>max-interior-diff</th></tr></thead><tbody><tr><td>2</td><td>2</td><td>5</td><td>8.526512829121202E-14</td></tr><tr><td>2</td><td>3</td><td>5</td><td>8.526512829121202E-14</td></tr><tr><td>5</td><td>2</td><td>11</td><td>2.842170943040401E-14</td></tr><tr><td>5</td><td>3</td><td>11</td><td>2.842170943040401E-14</td></tr><tr><td>10</td><td>2</td><td>21</td><td>1.7053025658242404E-13</td></tr><tr><td>10</td><td>3</td><td>21</td><td>1.7053025658242404E-13</td></tr><tr><td>15</td><td>2</td><td>31</td><td>5.684341886080802E-14</td></tr><tr><td>15</td><td>3</td><td>31</td><td>4.831690603168681E-13</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(every? #(< (:max-interior-diff %) 1e-10) sg-sweep-results)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## SNIP Iteration Sweep
+
+Comparing SNIP baseline removal across different iteration counts
+on real data (fiedler2009subset spectrum #1, after sqrt + SG smoothing).
+
+
+::: {.sourceClojure}
+```clojure
+(r "snip_base <- smoothIntensity(transformIntensity(trim(fiedler2009subset[[1]], range=c(4000, 8000)), method='sqrt'), method='SavitzkyGolay', halfWindowSize=5)")
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+S4 class type            : MassSpectrum                
+Number of m/z values     : 16237                       
+Range of m/z values      : 4000.123 - 7999.732         
+Range of intensity values: 1.141e+01 - 1.514e+02       
+Memory usage             : 263.328 KiB                 
+Name                     : Pankreas_HB_L_061019_G10.M19
+File                     : /data/set A - discovery leipzig/control/Pankreas_HB_L_061019_G10/0_m19/1/1SLin/fid
+
+
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-sweep-input (r->clj (r "intensity(snip_base)")))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn snip-sweep-compare [iterations]
+  (let [r-result (r->clj (r (format "intensity(removeBaseline(snip_base, method='SNIP', iterations=%d))" iterations)))
+        clj-result (vec (signal/snip-baseline-removal snip-sweep-input {:iterations iterations}))
+        max-diff (apply max (map #(Math/abs (- %1 %2)) clj-result r-result))]
+    {:iterations iterations :max-diff max-diff}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def snip-sweep-results
+  (vec (for [iters [5 10 25 50 100]]
+         (snip-sweep-compare iters))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table (tc/dataset snip-sweep-results))
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>iterations</th><th>max-diff</th></tr></thead><tbody><tr><td>5</td><td>0.0</td></tr><tr><td>10</td><td>0.0</td></tr><tr><td>25</td><td>0.0</td></tr><tr><td>50</td><td>0.0</td></tr><tr><td>100</td><td>0.0</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(every? #(< (:max-diff %) 1e-10) snip-sweep-results)
+```
+:::
+
+
+
+::: {.printedClojure}
+```clojure
+true
+
+```
+:::
+
+
+
+## Multi-Spectrum Full Pipeline Validation
+
+The capstone test: running the full pipeline on all 16 spectra in
+`fiedler2009subset` and verifying each one matches MALDIquant.
+Tolerance is 1e-4 (boundary effects from Savitzky-Golay accumulate
+through the pipeline on long spectra with 42K points).
+
+
+::: {.sourceClojure}
+```clojure
+(defn compare-spectrum [idx]
+  (let [r-code (format "
+    s <- fiedler2009subset[[%d]]
+    s <- transformIntensity(s, method='sqrt')
+    s <- smoothIntensity(s, method='SavitzkyGolay', halfWindowSize=5)
+    s <- removeBaseline(s, method='SNIP', iterations=25)
+    s <- calibrateIntensity(s, method='TIC')
+    intensity(s)" idx)
+        r-result (r->clj (r r-code))
+        r-masses (r->clj (r (format "mass(fiedler2009subset[[%d]])" idx)))
+        r-intensities (r->clj (r (format "intensity(fiedler2009subset[[%d]])" idx)))
+        clj-result (let [processed (signal/preprocess-spectrum-data
+                                    {:mass r-masses :intensity r-intensities}
+                                    {:should-sqrt-transform true
+                                     :smooth-window 11
+                                     :smooth-polynomial 2
+                                     :baseline-iterations 25
+                                     :baseline-repetitions 1
+                                     :should-tic-normalize true
+                                     :tic-target 1.0})]
+                     (vec (:intensity processed)))
+        max-diff (apply max (map #(Math/abs (- %1 %2)) clj-result r-result))]
+    {:spectrum idx :n-points (count r-result) :max-diff max-diff}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def multi-spectrum-results
+  (vec (for [i (range 1 17)]
+         (compare-spectrum i))))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(kind/table (tc/dataset multi-spectrum-results))
+```
+:::
+
+
+::: {.clay-table}
+
+```{=html}
+<table class="table table-hover table-responsive clay-table"><thead><tr><th>spectrum</th><th>n-points</th><th>max-diff</th></tr></thead><tbody><tr><td>1</td><td>42388</td><td>4.607880556342297E-6</td></tr><tr><td>2</td><td>42388</td><td>3.838347183539248E-6</td></tr><tr><td>3</td><td>42388</td><td>5.167669726013572E-6</td></tr><tr><td>4</td><td>42388</td><td>1.155989685638932E-5</td></tr><tr><td>5</td><td>42388</td><td>6.466893018175929E-6</td></tr><tr><td>6</td><td>42388</td><td>6.6714067285832415E-6</td></tr><tr><td>7</td><td>42388</td><td>3.69060264575757E-6</td></tr><tr><td>8</td><td>42388</td><td>6.942431837969302E-6</td></tr><tr><td>9</td><td>42388</td><td>2.2420487551652356E-5</td></tr><tr><td>10</td><td>42388</td><td>2.5480288091872466E-6</td></tr><tr><td>11</td><td>42388</td><td>8.660099734643299E-6</td></tr><tr><td>12</td><td>42388</td><td>1.3972384515230837E-6</td></tr><tr><td>13</td><td>42388</td><td>4.657456988191254E-6</td></tr><tr><td>14</td><td>42388</td><td>3.887509456307061E-6</td></tr><tr><td>15</td><td>42388</td><td>2.1093206709628224E-6</td></tr><tr><td>16</td><td>42388</td><td>1.0038969619347769E-5</td></tr></tbody></table>
+```
+
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def multi-spectrum-all-pass?
+  (every? #(< (:max-diff %) 1e-4) multi-spectrum-results))
+```
+:::
+
+
+
+## DRIAMS Single Spectrum vs MALDIquant
+
+The [DRIAMS dataset](https://datadryad.org/stash/dataset/doi:10.5061/dryad.bzkh1899q)
+([Weis et al. 2022](https://doi.org/10.1038/s41591-021-01619-9))
+contains ~200K real clinical MALDI-TOF spectra from four Swiss hospital sites.
+We load three spectra from DRIAMS-A and compare each preprocessing step
+against MALDIquant.
+
+
+::: {.sourceClojure}
+```clojure
+(defn load-driams-spectrum
+  "Load a DRIAMS spectrum from a space-separated .txt.gz file."
+  [path]
+  (-> path
+      (tc/dataset {:separator " "})
+      (tc/rename-columns [:mass :intensity])))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def driams-files
+  ["DRIAMS/DRIAMS-A/raw/2018/00006690-1411-4a89-87cc-ab84678cc9fb_MALDI1.txt.gz"
+   "DRIAMS/DRIAMS-A/raw/2018/0001ddde-ac83-4877-97f9-7651de40ccb6_MALDI1.txt.gz"
+   "DRIAMS/DRIAMS-A/raw/2018/0006206b-ddac-46e1-9c73-93beae3552ef_MALDI1.txt.gz"])
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(defn compare-driams-pipeline
+  "Run full preprocessing pipeline in both Ripple and MALDIquant on a DRIAMS file.
+   Returns a map with max diff at each stage."
+  [path]
+  (let [spec (load-driams-spectrum path)
+        masses (vec (:mass spec))
+        intensities (vec (map double (:intensity spec)))
+        ;; Create R MassSpectrum
+        _ (r `(<- driams_s (createMassSpectrum :mass ~masses :intensity ~intensities)))
+        ;; Stage 1: sqrt
+        r-sqrt (r->clj (r "intensity(transformIntensity(driams_s, method='sqrt'))"))
+        clj-sqrt (vec (signal/sqrt-transform intensities))
+        sqrt-diff (apply max (map #(Math/abs (- (double %1) (double %2))) clj-sqrt r-sqrt))
+        ;; Stage 2: SG smooth (halfWindowSize=5 → window=11)
+        r-sg (r->clj (r "intensity(smoothIntensity(transformIntensity(driams_s, method='sqrt'), method='SavitzkyGolay', halfWindowSize=5))"))
+        clj-sg (vec (signal/savitzky-golay-smooth clj-sqrt {:window-size 11 :polynomial-order 2}))
+        sg-diff (apply max (map #(Math/abs (- (double %1) (double %2))) clj-sg r-sg))
+        ;; Stage 3: SNIP baseline
+        r-snip (r->clj (r "intensity(removeBaseline(smoothIntensity(transformIntensity(driams_s, method='sqrt'), method='SavitzkyGolay', halfWindowSize=5), method='SNIP', iterations=25))"))
+        clj-snip (vec (signal/snip-baseline-removal clj-sg {:iterations 25}))
+        snip-diff (apply max (map #(Math/abs (- (double %1) (double %2))) clj-snip r-snip))
+        ;; Stage 4: TIC normalize
+        r-tic (r->clj (r "intensity(calibrateIntensity(removeBaseline(smoothIntensity(transformIntensity(driams_s, method='sqrt'), method='SavitzkyGolay', halfWindowSize=5), method='SNIP', iterations=25), method='TIC'))"))
+        clj-tic (vec (signal/tic-normalize masses clj-snip {:target-area 1.0}))
+        tic-diff (apply max (map #(Math/abs (- (double %1) (double %2))) clj-tic r-tic))]
+    {:file (last (clojure.string/split path #"/"))
+     :n-points (count masses)
+     :sqrt-diff sqrt-diff
+     :sg-diff sg-diff
+     :snip-diff snip-diff
+     :tic-diff tic-diff
+     :max-diff (max sqrt-diff sg-diff snip-diff tic-diff)}))
+```
+:::
+
+
+
+::: {.sourceClojure}
+```clojure
+(def driams-single-results
+  (mapv compare-driams-pipeline driams-files))
+```
+:::
+
+
+
+::: {.callout-important collapse=false}
+## Syntax error macroexpanding at (NO_SOURCE_FILE:1010:3).
+DRIAMS/DRIAMS-A/raw/2018/00006690-1411-4a89-87cc-ab84678cc9fb_MALDI1.txt.gz (No such file or directory)
+```
+                                        clojure.core/eval              core.clj: 3232
+                                                      ...                           
+                                        clojure.core/mapv              core.clj: 7050
+                                      clojure.core/reduce              core.clj: 6964
+                                                      ...                           
+                                     clojure.core/mapv/fn              core.clj: 7059
+ripple-book.maldiquant-comparison/compare-driams-pipeline            REPL Input:     
+   ripple-book.maldiquant-comparison/load-driams-spectrum            REPL Input:     
+                                   tablecloth.api/dataset               api.clj:  912
+                           tablecloth.api.dataset/dataset           dataset.clj:   91
+                                tech.v3.dataset/->dataset           dataset.clj:  125
+                             tech.v3.dataset.io/->dataset                io.clj:  243
+                                                      ...                           
+                      tech.v3.dataset.io.csv/eval42333/fn               csv.clj:  161
+                          tech.v3.dataset.io.csv/load-csv               csv.clj:  144
+                        tech.v3.dataset.io/wrap-stream-fn                io.clj:   42
+                                                      ...                           
+                             tech.v3.io/gzip-input-stream                io.clj:   86
+                             tech.v3.io/gzip-input-stream                io.clj:   88
+                                                      ...                           
+                                  tech.v3.io/input-stream                io.clj:   69
+                                  tech.v3.io/input-stream                io.clj:   75
+                                                      ...                           
+                             clojure.java.io/input-stream                io.clj:  124
+                             clojure.java.io/input-stream                io.clj:  139
+                                     clojure.java.io/fn/G                io.clj:   72
+                                       clojure.java.io/fn                io.clj:  261
+                                     clojure.java.io/fn/G                io.clj:   72
+                                       clojure.java.io/fn                io.clj:  232
+                           java.io.FileInputStream.<init>  FileInputStream.java:  152
+                             java.io.FileInputStream.open  FileInputStream.java:  213
+                            java.io.FileInputStream.open0  FileInputStream.java:     
+          java.io.FileNotFoundException: DRIAMS/DRIAMS-A/raw/2018/00006690-1411-4a89-87cc-ab84678cc9fb_MALDI1.txt.gz (No such file or directory)
+clojure.lang.Compiler$CompilerException: Syntax error macroexpanding at (NO_SOURCE_FILE:1010:3).
+    data: #:clojure.error{:phase :execution,
+                      :line 1010,
+                      :column 3,
+                      :source "NO_SOURCE_FILE"}
+
+
+```
+:::
+
+
+
+```{=html}
+<div style="background-color:grey;height:2px;width:100%;"></div>
+```
+
+
+
+```{=html}
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/ripple_book/maldiquant_comparison.clj">notebooks/ripple_book/maldiquant_comparison.clj</a></small></small></pre></div>
+```
