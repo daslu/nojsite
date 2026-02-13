@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.24">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>index – Scicloj Libraries</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dc55a5b9e770e841cd82e46aadbfb9b0.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d3702275c23ab096f97783717cf61677.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">Scicloj Libraries</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../index.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../tableplot/index.html"> 
+<span class="menu-text">Tableplot</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../pocket/index.html"> 
+<span class="menu-text">Pocket</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../ripple/index.html"> 
+<span class="menu-text">Ripple</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../ripple/index.html">Ripple</a></li><li class="breadcrumb-item"><a href="../ripple/index.html">Preface</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="../index.html" class="sidebar-logo-link">
+      </a>
+      </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Scicloj Libraries</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Tableplot</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tableplot/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface 👋</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tableplot/plotly_walkthrough.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Plotly walkthrough 👣</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tableplot/plotly_reference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Plotly API reference 📖</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tableplot/hanami_walkthrough.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Hanami walkthrough 👣</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tableplot/transpile_reference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transpile API reference 📖 - experimental 🧪</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../tableplot/dataflow_walkthrough.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Dataflow Model Walkthrough 🌊</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Pocket</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/getting_started.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Getting Started</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/configuration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Configuration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/logging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Logging</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/recursive_caching_in_pipelines.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Recursive Caching in Pipelines</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/usage_practices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Usage Practices</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/real_world_walkthrough.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Real-World Walkthrough: Weather Analysis Pipeline</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/concurrency.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Concurrency</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/extending_pocket.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extending Pocket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/ml_workflows.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Example: Machine Learning Workflows</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/pocket_model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">🚧 Draft: <code>pocket-model</code> — drop-in caching for metamorph.ml</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/pocket_pipeline.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">🚧 Draft: <code>pocket-pipeline</code> — cached ML pipelines with <code>evaluate-pipelines</code></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/cache_keys.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Under the hood: cache keys</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/developing_pocket.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Developing Pocket</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../pocket/api_reference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">API Reference</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Ripple</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/index.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false">
+ <span class="menu-text">Getting Started</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/quickstart.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Quickstart</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false">
+ <span class="menu-text">Signal Processing Algorithms</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/maldi_algorithms_explained.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MALDI Algorithms Explained</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/cardio_algorithms_explained.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cardio Algorithms Explained</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/rsp_algorithms_explained.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RSP Algorithms Explained</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false">
+ <span class="menu-text">Real-World Data</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/driams_exploration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Exploring the DRIAMS Dataset</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/wesad_exploration.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Exploring the WESAD Dataset</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false">
+ <span class="menu-text">Calling External Libraries</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/maldiquant_interop.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Calling MALDIquant from Clojure</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/neurokit2_comparison.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">NeuroKit2 &amp; HeartPy Comparison</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="false">
+ <span class="menu-text">Validation &amp; Edge Cases</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/maldiquant_comparison.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MALDIquant Comparison</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/maldiquant_test_vectors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MALDIquant Test Vectors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/maldi_validation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MALDI Validation &amp; Edge Cases</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false">
+ <span class="menu-text">API Reference</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-9" class="collapse list-unstyled sidebar-section depth2 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/maldi_api_reference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">MALDI API Reference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/cardio_api_reference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Cardio API Reference</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../ripple/rsp_api_reference.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RSP API Reference</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active" data-toc-expanded="3">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#preface" id="toc-preface" class="nav-link active" data-scroll-target="#preface">Preface</a>
+  <ul>
+  <li><a href="#general-info" id="toc-general-info" class="nav-link" data-scroll-target="#general-info">General info</a></li>
+  <li><a href="#features" id="toc-features" class="nav-link" data-scroll-target="#features">Features</a>
+  <ul class="collapse">
+  <li><a href="#maldi-tof-mass-spectrometry" id="toc-maldi-tof-mass-spectrometry" class="nav-link" data-scroll-target="#maldi-tof-mass-spectrometry">MALDI-TOF Mass Spectrometry</a></li>
+  <li><a href="#cardiovascular-signal-processing" id="toc-cardiovascular-signal-processing" class="nav-link" data-scroll-target="#cardiovascular-signal-processing">Cardiovascular Signal Processing</a></li>
+  <li><a href="#respiratory-signal-processing" id="toc-respiratory-signal-processing" class="nav-link" data-scroll-target="#respiratory-signal-processing">Respiratory Signal Processing</a></li>
+  </ul></li>
+  <li><a href="#installation" id="toc-installation" class="nav-link" data-scroll-target="#installation">Installation</a></li>
+  <li><a href="#quick-start" id="toc-quick-start" class="nav-link" data-scroll-target="#quick-start">Quick Start</a>
+  <ul class="collapse">
+  <li><a href="#maldi-tof" id="toc-maldi-tof" class="nav-link" data-scroll-target="#maldi-tof">MALDI-TOF</a></li>
+  <li><a href="#cardiovascular-signals" id="toc-cardiovascular-signals" class="nav-link" data-scroll-target="#cardiovascular-signals">Cardiovascular Signals</a></li>
+  <li><a href="#respiratory-signals" id="toc-respiratory-signals" class="nav-link" data-scroll-target="#respiratory-signals">Respiratory Signals</a></li>
+  </ul></li>
+  <li><a href="#documentation" id="toc-documentation" class="nav-link" data-scroll-target="#documentation">Documentation</a></li>
+  <li><a href="#api-namespaces" id="toc-api-namespaces" class="nav-link" data-scroll-target="#api-namespaces">API Namespaces</a></li>
+  <li><a href="#development" id="toc-development" class="nav-link" data-scroll-target="#development">Development</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#license" id="toc-license" class="nav-link" data-scroll-target="#license">License</a></li>
+  <li><a href="#chapters-in-this-book" id="toc-chapters-in-this-book" class="nav-link" data-scroll-target="#chapters-in-this-book">Chapters in this book</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../ripple/index.html">Ripple</a></li><li class="breadcrumb-item"><a href="../ripple/index.html">Preface</a></li></ol></nav></header>
+
+
+
+
+<style></style>
+<style>.printedClojure .sourceCode {
+  background-color: transparent;
+  border-style: none;
+}
+</style>
+<style>.clay-limit-image-width .clay-image {max-width: 100%}
+.clay-side-by-side .sourceCode {margin: 0}
+.clay-side-by-side {margin: 1em 0}
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
+<script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
+<section id="preface" class="level1">
+<h1>Preface</h1>
+<p><strong>Applied signal processing in Clojure</strong></p>
+<p>Ripple provides high-performance signal processing algorithms with a focus on scientific computing applications.</p>
+<p>While <a href="https://generateme.github.io/fastmath/clay">Fastmath</a> provides general scientific computing capabilities, Ripple offers a space for specialized methods of specific domains.</p>
+<p>Current modules:</p>
+<ul>
+<li><strong><a href="https://en.wikipedia.org/wiki/Matrix-assisted_laser_desorption/ionization">MALDI-TOF</a> mass spectrometry</strong> — <a href="https://strimmerlab.github.io/software/maldiquant/">MALDIquant</a>-compatible preprocessing pipeline (validated against the R reference implementation)</li>
+<li><strong>Cardiovascular signals</strong> — <a href="https://en.wikipedia.org/wiki/Electrocardiography">ECG</a> and <a href="https://en.wikipedia.org/wiki/Photoplethysmogram">PPG</a> processing: filtering, peak detection, and <a href="https://en.wikipedia.org/wiki/Heart_rate_variability">heart rate variability</a> analysis</li>
+<li><strong>Respiratory signals</strong> — Breathing rate, amplitude, phase, symmetry, RRV, and <a href="https://en.wikipedia.org/wiki/Respiratory_volume_per_time">RVT</a> (ported from <a href="https://github.com/neuropsychology/NeuroKit">NeuroKit2</a>)</li>
+</ul>
+<section id="general-info" class="level2">
+<h2 class="anchored" data-anchor-id="general-info">General info</h2>
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td>Website</td>
+<td><a href="https://scicloj.github.io/ripple/">https://scicloj.github.io/ripple/</a></td>
+</tr>
+<tr class="even">
+<td>Source</td>
+<td><a href="https://github.com/scicloj/ripple"><img src="https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&amp;logo=github&amp;logoColor=white" class="img-fluid" alt="(GitHub repo)"></a></td>
+</tr>
+<tr class="odd">
+<td>Deps</td>
+<td><a href="https://clojars.org/org.scicloj/ripple"><img src="https://img.shields.io/clojars/v/org.scicloj/ripple.svg" class="img-fluid" alt="Clojars Project"></a></td>
+</tr>
+<tr class="even">
+<td>License</td>
+<td><a href="https://github.com/scicloj/ripple/blob/main/LICENSE">MIT</a></td>
+</tr>
+<tr class="odd">
+<td>Status</td>
+<td>🛠alpha🛠</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="features" class="level2">
+<h2 class="anchored" data-anchor-id="features">Features</h2>
+<section id="maldi-tof-mass-spectrometry" class="level3">
+<h3 class="anchored" data-anchor-id="maldi-tof-mass-spectrometry">MALDI-TOF Mass Spectrometry</h3>
+<ul>
+<li><strong>Variance stabilization</strong> — Square root transformation</li>
+<li><strong>Noise reduction</strong> — <a href="https://en.wikipedia.org/wiki/Savitzky%E2%80%93Golay_filter">Savitzky-Golay</a> polynomial smoothing, <a href="https://en.wikipedia.org/wiki/Moving_average">moving average</a>, <a href="https://en.wikipedia.org/wiki/Median_filter">median filter</a></li>
+<li><strong>Baseline correction</strong> — <a href="https://doi.org/10.1016/0168-583X(88)90063-8">SNIP</a> (Statistics-sensitive Non-linear Iterative Peak-clipping), <a href="https://en.wikipedia.org/wiki/Top-hat_transform">TopHat</a> morphological filter</li>
+<li><strong>Normalization</strong> — <a href="https://en.wikipedia.org/wiki/Total_ion_current">TIC</a> (Total Ion Current) using <a href="https://en.wikipedia.org/wiki/Trapezoidal_rule">trapezoid rule</a>, median calibration</li>
+<li><strong>Peak detection</strong> — Local maxima with <a href="https://en.wikipedia.org/wiki/Median_absolute_deviation">MAD</a> noise estimation and <a href="https://en.wikipedia.org/wiki/Signal-to-noise_ratio">SNR</a> filtering</li>
+<li><strong>Spectral binning</strong> — Convert variable-length spectra to fixed-width feature vectors for ML</li>
+<li><strong>Multi-sample alignment</strong> — Peak binning, frequency filtering, and intensity matrix construction</li>
+</ul>
+<p>All algorithms validated against R <a href="https://strimmerlab.github.io/software/maldiquant/">MALDIquant</a> — exact match or &lt; 1e-5 difference.</p>
+</section>
+<section id="cardiovascular-signal-processing" class="level3">
+<h3 class="anchored" data-anchor-id="cardiovascular-signal-processing">Cardiovascular Signal Processing</h3>
+<ul>
+<li><strong><a href="https://en.wikipedia.org/wiki/Butterworth_filter">Butterworth</a> filtering</strong> — High-pass, band-pass, and band-stop (notch) filters via <a href="https://github.com/psambit9791/jDSP">jDSP</a></li>
+<li><strong>ECG cleaning</strong> — <a href="https://github.com/neuropsychology/NeuroKit">NeuroKit2</a> (broadband) and Hamilton (QRS-band) methods</li>
+<li><strong>PPG cleaning</strong> — Elgendi bandpass method</li>
+<li><strong><a href="https://en.wikipedia.org/wiki/QRS_complex">R-peak</a> detection</strong> — NeuroKit gradient-based and Hamilton adaptive threshold methods</li>
+<li><strong>PPG systolic peak detection</strong> — Elgendi two-moving-average method</li>
+<li><strong>Artifact correction</strong> — Missed/extra beat handling via <a href="https://en.wikipedia.org/wiki/RR_interval">RR-interval</a> analysis</li>
+<li><strong><a href="https://en.wikipedia.org/wiki/Heart_rate_variability">Heart rate variability</a></strong> — Time-domain indices (MeanNN, SDNN, RMSSD, pNN50, CVNN, etc.)</li>
+<li><strong>Synthetic signal generators</strong> — <a href="https://physionet.org/content/ecgsyn/1.0.0/">ECGSYN</a> ECG and Gaussian-stamp PPG with configurable heart rate, noise, and drift</li>
+</ul>
+</section>
+<section id="respiratory-signal-processing" class="level3">
+<h3 class="anchored" data-anchor-id="respiratory-signal-processing">Respiratory Signal Processing</h3>
+<ul>
+<li><strong>Bandpass filtering</strong> — Khodadad2018 method (0.05–3 Hz <a href="https://en.wikipedia.org/wiki/Butterworth_filter">Butterworth</a>)</li>
+<li><strong>Peak and trough detection</strong> — <a href="https://en.wikipedia.org/wiki/Topographic_prominence">Prominence</a>-based filtering for robust inhalation/exhalation onset detection</li>
+<li><strong>Breathing rate</strong> — Instantaneous and continuous (<a href="https://en.wikipedia.org/wiki/Akima_spline">Akima spline</a> interpolation)</li>
+<li><strong>Respiratory amplitude</strong> — Standard and prepost methods</li>
+<li><strong>Phase labeling</strong> — Inspiration/expiration with completion percentage</li>
+<li><strong>Cycle symmetry</strong> — Peak-trough ratio (Cole &amp; Voytek, 2019)</li>
+<li><strong>Respiratory rate variability (RRV)</strong> — Time-domain indices (SDBB, RMSSD, CVBB, etc.)</li>
+<li><strong><a href="https://en.wikipedia.org/wiki/Respiratory_volume_per_time">Respiratory volume per time</a> (RVT)</strong> — Power2020 method for <a href="https://en.wikipedia.org/wiki/Functional_magnetic_resonance_imaging">fMRI</a> confound estimation</li>
+<li><strong>Synthetic signal generator</strong> — Sinusoidal model with seedable RNG</li>
+</ul>
+</section>
+</section>
+<section id="installation" class="level2">
+<h2 class="anchored" data-anchor-id="installation">Installation</h2>
+<p>Add to your <code>deps.edn</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:deps</span> {org.scicloj/ripple {<span class="at">:mvn/version</span> <span class="st">"0.1.0"</span>}}}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="quick-start" class="level2">
+<h2 class="anchored" data-anchor-id="quick-start">Quick Start</h2>
+<section id="maldi-tof" class="level3">
+<h3 class="anchored" data-anchor-id="maldi-tof">MALDI-TOF</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[scicloj.ripple.maldi <span class="at">:as</span> maldi]</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>         '[tablecloth.api <span class="at">:as</span> tc])</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">;; A spectrum is a dataset with :mass and :intensity columns</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> spectrum </span>(tc/dataset {<span class="at">:mass</span> masses <span class="at">:intensity</span> intensities}))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">;; Preprocess with MALDIquant-compatible pipeline</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> preprocessed</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  (maldi/preprocess-spectrum-data</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>   spectrum</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>   {<span class="at">:should-sqrt-transform</span> <span class="va">true</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">:smooth-window</span> <span class="dv">11</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">:baseline-iterations</span> <span class="dv">20</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">:should-tic-normalize</span> <span class="va">true</span>}))</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">;; Detect peaks</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> peaks </span>(maldi/detect-peaks (<span class="at">:intensity</span> preprocessed)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>                               {<span class="at">:half-window-size</span> <span class="dv">20</span> <span class="at">:snr</span> <span class="dv">2</span>}))</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co">;; Bin for ML (6000 fixed-width bins, DRIAMS parameters)</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> binned </span>(maldi/bin-spectrum preprocessed {<span class="at">:range</span> [<span class="dv">2000</span> <span class="dv">20000</span>] <span class="at">:step</span> <span class="dv">3</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="cardiovascular-signals" class="level3">
+<h3 class="anchored" data-anchor-id="cardiovascular-signals">Cardiovascular Signals</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[scicloj.ripple.cardio <span class="at">:as</span> cardio])</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">;; Generate a synthetic ECG (or use real data as a double array)</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> ecg </span>(cardio/synthetic-ecg {<span class="at">:sampling-rate</span> <span class="dv">500</span> <span class="at">:duration</span> <span class="dv">60</span> <span class="at">:heart-rate</span> <span class="dv">72</span>}))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co">;; Clean → detect R-peaks → compute HRV</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cleaned </span>(cardio/ecg-clean ecg <span class="dv">500</span> {<span class="at">:method</span> <span class="at">:neurokit</span> <span class="at">:powerline</span> <span class="dv">50</span>}))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> peaks   </span>(cardio/ecg-findpeaks cleaned <span class="dv">500</span> {<span class="at">:method</span> <span class="at">:neurokit</span>}))</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rr      </span>(cardio/peaks-&gt;rr-intervals peaks <span class="dv">500</span>))</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> hrv     </span>(cardio/hrv-time rr))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>(<span class="at">:mean-hr</span> hrv)  <span class="co">;; =&gt; ~72.0</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>(<span class="at">:rmssd</span> hrv)    <span class="co">;; parasympathetic tone index (ms)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="respiratory-signals" class="level3">
+<h3 class="anchored" data-anchor-id="respiratory-signals">Respiratory Signals</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">require</span> '[scicloj.ripple.rsp <span class="at">:as</span> rsp])</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">;; Generate a synthetic respiratory signal (or use real data as a double array)</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> signal </span>(rsp/synthetic-rsp {<span class="at">:sampling-rate</span> <span class="dv">1000</span> <span class="at">:duration</span> <span class="dv">60</span> <span class="at">:respiratory-rate</span> <span class="dv">15</span>}))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">;; Clean → detect peaks/troughs → compute RRV</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> cleaned  </span>(rsp/rsp-clean signal <span class="dv">1000</span> {<span class="at">:method</span> <span class="at">:khodadad2018</span>}))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> extrema  </span>(rsp/rsp-findpeaks cleaned <span class="dv">1000</span> {}))</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> bb       </span>(rsp/peaks-&gt;bb-intervals (<span class="at">:troughs</span> extrema) <span class="dv">1000</span>))</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> rrv      </span>(rsp/rrv-time bb))</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>(<span class="at">:mean-br</span> rrv)  <span class="co">;; =&gt; ~15.0 BPM</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>(<span class="at">:sdbb</span> rrv)     <span class="co">;; breath-to-breath variability (ms)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+</section>
+<section id="documentation" class="level2">
+<h2 class="anchored" data-anchor-id="documentation">Documentation</h2>
+<p>See the <a href="https://scicloj.github.io/ripple/">Ripple book</a> for tutorials and API documentation.</p>
+</section>
+<section id="api-namespaces" class="level2">
+<h2 class="anchored" data-anchor-id="api-namespaces">API Namespaces</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 55%">
+<col style="width: 45%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Namespace</th>
+<th style="text-align: left;">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>scicloj.ripple.maldi</code></td>
+<td style="text-align: left;">Public MALDI API — preprocessing, peaks, binning, multi-sample alignment</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>scicloj.ripple.cardio</code></td>
+<td style="text-align: left;">Public cardio API — filters, peaks, RR, HRV</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>scicloj.ripple.rsp</code></td>
+<td style="text-align: left;">Public RSP API — cleaning, peaks, amplitude, phase, symmetry, rate, RRV, RVT</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="development" class="level2">
+<h2 class="anchored" data-anchor-id="development">Development</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./run_tests.sh</span>              <span class="co"># run all tests (requires R + MALDIquant)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./setup_r.sh</span>                <span class="co"># install MALDIquant</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">./setup_python.sh</span>           <span class="co"># install NeuroKit2 + HeartPy (for Python interop notebook)</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="ex">clojure</span> <span class="at">-T:build</span> ci         <span class="co"># test + build JAR</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>MALDIquant</strong>: Gibb &amp; Strimmer (2012). <a href="https://academic.oup.com/bioinformatics/article/28/17/2270/242952">MALDIquant: a versatile R package for the analysis of mass spectrometry data</a>. <em>Bioinformatics</em>, 28(17), 2270–2271.</li>
+<li><strong>MALDIquant tutorial</strong>: Gibb &amp; Strimmer (2016). <a href="https://arxiv.org/abs/1607.03180">Mass Spectrometry Analysis Using MALDIquant</a>. Chapter 11 in Datta &amp; Mertens (eds), <em>Statistical Analysis of Proteomics, Metabolomics, and Lipidomics Data Using Mass Spectrometry</em>. Springer.</li>
+<li><strong>MALDI-TOF + ML review</strong>: Schmidt Santiago et al.&nbsp;(2025). <a href="https://doi.org/10.1101/2025.01.25.634879">Machine Learning applied to MALDI-TOF data in a clinical setting: a systematic review</a>. <em>bioRxiv</em>.</li>
+<li><strong>DRIAMS</strong>: Weis et al.&nbsp;(2020). <a href="https://www.nature.com/articles/s41591-019-0650-9">Direct antimicrobial resistance prediction from clinical MALDI-TOF mass spectra using machine learning</a>. <em>Nature Medicine</em>, 26(1), 148–152.</li>
+<li><strong>NeuroKit2</strong>: Makowski et al.&nbsp;(2021). <a href="https://doi.org/10.3758/s13428-020-01516-y">NeuroKit2: A Python toolbox for neurophysiological signal processing</a>. <em>Behavior Research Methods</em>, 53(4), 1689–1696.</li>
+<li><strong>HeartPy</strong>: van Gent et al.&nbsp;(2019). <a href="https://doi.org/10.1016/j.trf.2019.09.015">HeartPy: A novel heart rate algorithm for the analysis of noisy signals</a>. <em>Transportation Research Part F</em>, 66, 368–378.</li>
+<li><strong>RSP filtering</strong>: Khodadad et al.&nbsp;(2018). <a href="https://doi.org/10.1088/1361-6579/aad7e6">Optimized breath detection algorithm in electrical impedance tomography</a>. <em>Physiological Measurement</em>, 39(9), 094001.</li>
+<li><strong>Cycle analysis</strong>: Cole, S. &amp; Voytek, B. (2019). <a href="https://doi.org/10.1152/jn.00273.2019">Cycle-by-cycle analysis of neural oscillations</a>. <em>J Neurophysiology</em>, 122(2), 849–861.</li>
+<li><strong>RVT</strong>: Power et al.&nbsp;(2020). <a href="https://doi.org/10.1016/j.neuroimage.2019.116234">Characteristics of respiratory measures in young adults scanned at rest</a>. <em>NeuroImage</em>, 204, 116234.</li>
+<li><strong>ECGSYN</strong>: McSharry et al.&nbsp;(2003). <a href="https://doi.org/10.1109/TBME.2003.808805">A dynamical model for generating synthetic electrocardiogram signals</a>. <em>IEEE TBME</em>, 50(3), 289–294.</li>
+</ul>
+</section>
+<section id="license" class="level2">
+<h2 class="anchored" data-anchor-id="license">License</h2>
+<p>MIT License — see LICENSE file.</p>
+<hr>
+<p>Part of the <a href="https://scicloj.github.io/">scicloj</a> ecosystem for scientific computing in Clojure.</p>
+</section>
+<section id="chapters-in-this-book" class="level2">
+<h2 class="anchored" data-anchor-id="chapters-in-this-book">Chapters in this book</h2>
+<div style="background-color:grey;height:2px;width:100%;"></div>
+<div><pre><small><small>source: <a href="https://github.com/scicloj/ripple/blob/main/notebooks/index.clj">notebooks/index.clj</a></small></small></pre></div>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
